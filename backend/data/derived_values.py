@@ -72,7 +72,9 @@ def num_movies_marked() -> sa.Select[tuple[UserID, int, int, int, int]]:
     )
 
 
-def get_filtered_watchlist(status: Literal["seen", "todo", "both"], year: int) -> sa.Subquery[tuple[UserID, MovieID]]:
+def get_filtered_watchlist(
+    status: Literal["seen", "todo", "both"], year: int
+) -> sa.Subquery[tuple[UserID, MovieID]]:
     """
     Returns a subquery of the watchlist filtered by status and year.
     No guarantees on a given user existing in the subquery.
@@ -90,7 +92,9 @@ def get_filtered_watchlist(status: Literal["seen", "todo", "both"], year: int) -
         status_filter = Watchnotice.status == WatchStatus.TODO
     else:
         status_filter = sa.or_(
-            Watchnotice.status == WatchStatus.SEEN, Watchnotice.status == WatchStatus.TODO)
+            Watchnotice.status == WatchStatus.SEEN,
+            Watchnotice.status == WatchStatus.TODO,
+        )
     return (
         sa.select(
             Watchnotice.user_id,
@@ -112,10 +116,10 @@ def num_categories_completed(
         filtered_watchlist = get_filtered_watchlist("both", year)
     else:
         logging.error(
-            f"Tried to use status.BLANK in num_categories_completed, most likely due to writing loop while distracted."
+            "Tried to use status.BLANK in num_categories_completed, most likely due to writing loop while distracted."
         )
         raise ValueError(
-            f"WatchStatus.BLANK is not a valid status for num_categories_completed."
+            "WatchStatus.BLANK is not a valid status for num_categories_completed."
         )
 
     # * Every entry corresponds to a user watching a movie nominated in that category
@@ -142,7 +146,8 @@ def num_categories_completed(
         sa.select(
             num_in_cat.c.user_id,
             num_in_cat.c.category_id,
-        ).select_from(num_in_cat)
+        )
+        .select_from(num_in_cat)
         .join(Category, num_in_cat.c.category_id == Category.category_id)
         .where(num_in_cat.c.num == Category.max_nominations)
         .subquery()

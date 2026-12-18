@@ -13,7 +13,6 @@ from backend.intake.schemas import (
     NominationImportResponse,
     NominationPreviewRequest,
     NominationPreviewResponse,
-    SearchResult,
     SimilarTitleWarning,
     SpellingVariationWarning,
 )
@@ -33,7 +32,9 @@ router = APIRouter()
 
 
 @router.post("/nominations/preview", response_model=NominationPreviewResponse)
-async def preview_nominations(request: NominationPreviewRequest) -> NominationPreviewResponse:
+async def preview_nominations(
+    request: NominationPreviewRequest,
+) -> NominationPreviewResponse:
     """
     Preview nomination import - validates data and warns about similar-but-distinct titles.
 
@@ -80,7 +81,7 @@ async def preview_nominations(request: NominationPreviewRequest) -> NominationPr
                 SpellingVariationWarning(
                     titles=movie.original_titles,
                     chosen_title=movie.original_titles[0],
-                    message=f"Multiple spellings found - will use \"{movie.original_titles[0]}\"",
+                    message=f'Multiple spellings found - will use "{movie.original_titles[0]}"',
                 )
             )
 
@@ -92,7 +93,9 @@ async def preview_nominations(request: NominationPreviewRequest) -> NominationPr
 
 
 @router.post("/nominations/import", response_model=NominationImportResponse)
-async def import_nominations(request: NominationPreviewRequest) -> NominationImportResponse:
+async def import_nominations(
+    request: NominationPreviewRequest,
+) -> NominationImportResponse:
     """
     Import nominations - creates movies and nominations in the database.
 

@@ -128,15 +128,13 @@ async def serve_users_PUT(
 async def serve_users_DELETE(request: Request) -> list[dict[str, Primitive]]:
     body = await request.json()
     if body is None:
-        raise APIArgumentError("No body provided", [
-                               ("anythng json-y", "body")])
+        raise APIArgumentError("No body provided", [("anythng json-y", "body")])
     cookie_id = parser.get_active_user_id(request)
     param_id = request.query_params.get("userId")
     body_id = body.get("userId")
     if not (body.get("forRealsies") and body.get("delete")):
         raise APIArgumentError(
-            "Must confirm user deletion", [
-                ("forRealsies", "body"), ("delete", "body")]
+            "Must confirm user deletion", [("forRealsies", "body"), ("delete", "body")]
         )
     if not (cookie_id == param_id and cookie_id == body_id):
         raise APIArgumentError(

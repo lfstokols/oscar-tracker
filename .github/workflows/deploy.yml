@@ -1,6 +1,7 @@
 # Deploys Oscar Tracker to the Oracle VM by running scripts/upload.to.server.sh.
 #
-#   push to main            -> build, upload a new release, deploy it to BETA
+#   push to main            -> run CI (ci.yml); if it passes, build, upload a
+#                              new release, and deploy it to BETA
 #   manual "promote"        -> point LIVE at whatever beta is running
 #                              (gated by the `production` environment's approval)
 #
@@ -48,8 +49,12 @@ env:
   POETRY: /home/oscar-deploy/.local/bin/poetry
 
 jobs:
-  deploy-beta:
+  ci:
     if: github.event_name == 'push' || inputs.action == 'deploy-beta'
+    uses: ./.github/workflows/ci.yml
+
+  deploy-beta:
+    needs: ci
     runs-on: ubuntu-24.04
     environment: beta
     timeout-minutes: 20

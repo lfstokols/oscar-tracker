@@ -62,14 +62,12 @@ class api_Movie(BaseModel):
     mainTitle: str = Field(validation_alias="main_title")
     subtitle: str
     ImdbId: Optional[str] = Field(default=None, validation_alias="imdb_id")
-    movieDbId: Optional[int] = Field(
-        default=None, validation_alias="movie_db_id")
+    movieDbId: Optional[int] = Field(default=None, validation_alias="movie_db_id")
     runtime_hours: Optional[str] = None
     runtime_minutes: Optional[int] = None
     numNoms: int = Field(ge=1, validation_alias="num_noms")
     isShort: bool = Field(validation_alias="is_short")
-    posterPath: Optional[str] = Field(
-        default=None, validation_alias="poster_path")
+    posterPath: Optional[str] = Field(default=None, validation_alias="poster_path")
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -157,6 +155,7 @@ class api_NextKeyDate(BaseModel):
 
 class api_MovieDbRequest(BaseModel):
     """This will result in a request to api.themoviedb.org/3/{endpoint}?{params}"""
+
     endpoint: str
     """Everything after the 3/"""
     params: dict[str, str]

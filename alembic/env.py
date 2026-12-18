@@ -8,8 +8,8 @@ from sqlalchemy import engine_from_config, make_url, pool
 
 from alembic import context
 
-os.environ['ROOT_DIR'] = str(Path(__file__).parent.parent)
-sys.path.append(os.environ['ROOT_DIR'])
+os.environ["ROOT_DIR"] = str(Path(__file__).parent.parent)
+sys.path.append(os.environ["ROOT_DIR"])
 
 
 # this is the Alembic Config object, which provides

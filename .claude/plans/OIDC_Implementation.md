@@ -19,7 +19,9 @@ Add OIDC login with **Google** and **Apple** providers. OIDC logins will link to
 class OIDCIdentity(Base):
     __tablename__ = "oidc_identities"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"))
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.user_id", ondelete="CASCADE")
+    )
     provider: Mapped[str] = mapped_column(String(50))  # "google", "apple"
     subject_id: Mapped[str] = mapped_column(String(255))  # 'sub' claim
     email: Mapped[str | None] = mapped_column(String(255))
@@ -59,11 +61,13 @@ SSO_APPLE_SECRET=your-private-key
 ```python
 from fastapi_simple_oidc import OIDC
 
-oidc = OIDC(secret_key=env.FLASK_SECRET_KEY, redirect_url='/api/auth/post-login')
+oidc = OIDC(secret_key=env.FLASK_SECRET_KEY, redirect_url="/api/auth/post-login")
+
 
 @oidc.on_login
 async def on_login(openid: OpenID):
     await handle_oidc_login(openid)
+
 
 app.include_router(oidc.router, prefix="/api/auth")
 ```

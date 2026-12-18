@@ -13,25 +13,22 @@ from backend.types.api_validators import MovieValidator, UserValidator
 
 def create_unique_movie_id(year: int | str) -> MovieID:
     with Session() as session:
-        existing_ids = session.execute(
-            sa.select(Movie.movie_id)).scalars().all()
+        existing_ids = session.execute(sa.select(Movie.movie_id)).scalars().all()
     tries = 0
     while tries < 100:
         id = (
             "mov_"
-            + (f"{(int(year)-1927) % 256:02x}" if str(year).isdigit() else "00")
+            + (f"{(int(year) - 1927) % 256:02x}" if str(year).isdigit() else "00")
             + f"{random.randint(0, 0xFF_FF):04x}"
         )
         if id not in existing_ids:
-
             validated_id = MovieValidator(movie=id).movie
             return validated_id
         tries += 1
     logging.warning(
         "Unable to create unique ID after 100 tries. Erroring out to avoid infinite loop."
     )
-    raise Exception(
-        "Unable to create unique ID. Erroring out to avoid infinite loop.")
+    raise Exception("Unable to create unique ID. Erroring out to avoid infinite loop.")
 
 
 def create_unique_user_id() -> UserID:
@@ -53,16 +50,14 @@ def create_unique_user_id() -> UserID:
     logging.warning(
         "Unable to create unique ID after 100 tries. Erroring out to avoid infinite loop."
     )
-    raise Exception(
-        "Unable to create unique ID. Erroring out to avoid infinite loop.")
+    raise Exception("Unable to create unique ID. Erroring out to avoid infinite loop.")
 
 
 _DictT = TypeVar("_DictT", bound=dict[str, Any])
 
 
 @overload
-def result_to_dict(result: sa.Result[Any],
-                   row_type: type[_DictT]) -> list[_DictT]: ...
+def result_to_dict(result: sa.Result[Any], row_type: type[_DictT]) -> list[_DictT]: ...
 
 
 @overload

@@ -13,6 +13,7 @@ Oscar Tracker is a web application for tracking movie viewing and award nominati
 npm run dev          # Start Vite dev server (port 8000, proxies /api to backend)
 npm run build        # Build for production (output to dist/)
 npm run build:prod   # Build with production mode
+npm run typecheck    # tsc --noEmit (Vite does NOT type-check; CI does)
 npm run lint         # Run ESLint on TS/TSX files
 npm run format       # Run Prettier formatting
 npm run format:check # Check formatting without changes
@@ -40,6 +41,14 @@ The local DB (`var/database/`) is gitignored. The test data is committed as a te
 into the DB path from `.env` and runs `alembic upgrade head`; `--reset` rebuilds from scratch.
 When you change test data or add a migration, regenerate the seed (instructions are in the script's
 docstring). Never put real names, emails or Letterboxd handles in it.
+
+### Checks (same as CI)
+```bash
+poetry run ruff check .          # lint (config in pyproject.toml)
+poetry run ruff format .         # format
+poetry run pyright               # type check; only errors fail CI
+poetry run pre-commit run --all-files   # formatting hooks (install: poetry run pre-commit install)
+```
 
 ### Database Migrations
 Alembic is configured for SQLAlchemy migrations. Migration files are in `alembic/versions/`.
@@ -104,7 +113,7 @@ SQLite with SQLAlchemy ORM. WAL journaling enabled for concurrency.
 **Frontend**: React 18, TypeScript (strict), Vite, Material-UI, TanStack Query, React Router
 **Backend**: FastAPI, SQLAlchemy 2.0, Pydantic v2, Pandas, Python 3.12
 **Database**: SQLite
-**Tools**: ESLint, Prettier (80 char width), Pyright
+**Tools**: ESLint, Prettier (80 char width), Ruff (lint + format, 88 char width), Pyright, pre-commit
 
 ## Environment
 
@@ -154,8 +163,13 @@ Config: sourced from `~/deploy.config.sh` locally (`MY_SSH`, `REMOTE_ROOT`, `REM
 `BETA_SERVICE_NAME`, `POETRY`). In CI (`$CI` set, no config file) the same variables come
 from the environment.
 
-### CI/CD: `.github/workflows/deploy.yml`
-- Push to `main` → deploy to beta (GitHub environment `beta`).
+### CI: `.github/workflows/ci.yml`
+Runs on every PR, and is called by `deploy.yml` before each beta deploy: tsc, ESLint,
+Prettier check, Vite build, Ruff lint + format check, Pyright, and `alembic upgrade head`
++ `alembic check` on a fresh database. No unit tests yet. Contributor setup: `CONTRIBUTING.md`.
+
+### CD: `.github/workflows/deploy.yml`
+- Push to `main` → CI → deploy to beta (GitHub environment `beta`).
 - Manual run "promote-beta-to-live" → promote (environment `production`, requires approval).
 - Connects as the limited `oscar-deploy` user. Secrets per environment: `DEPLOY_SSH_KEY`,
   `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`.
