@@ -31,6 +31,7 @@ rapidfuzz = "^3.0.0"
 [tool.poetry.group.dev.dependencies]
 ruff = "^0.17.8"
 pyright = "1.1.414"
+pre-commit = "^4.7.0"
 
 
 [tool.ruff]
