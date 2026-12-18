@@ -20,12 +20,26 @@ npm run format:check # Check formatting without changes
 
 ### Backend Development
 ```bash
-python backend/devserver.py  # Start FastAPI dev server (port 4876)
+python backend/devserver.py  # Start FastAPI dev server (port DEVSERVER_PORT, 3080 in .env.example)
 
 # For quick import checks or running backend code outside devserver:
 ROOT_DIR=$(pwd) poetry run python -c "from backend.module import thing"
 ```
 The backend requires `ROOT_DIR` env var to be set (devserver.py sets this automatically).
+
+### Fresh clone setup
+```bash
+cp .env.example .env                          # then fill in TMDB_API_KEY etc.
+poetry install && npm ci
+poetry run python scripts/seed_dev_db.py      # build var/database/db.sqlite from the seed
+```
+
+### Dev database / test data
+The local DB (`var/database/`) is gitignored. The test data is committed as a text SQL dump,
+`var/seed/dev.sql` (fake users; nominations for 2023-2025). `scripts/seed_dev_db.py` loads it
+into the DB path from `.env` and runs `alembic upgrade head`; `--reset` rebuilds from scratch.
+When you change test data or add a migration, regenerate the seed (instructions are in the script's
+docstring). Never put real names, emails or Letterboxd handles in it.
 
 ### Database Migrations
 Alembic is configured for SQLAlchemy migrations. Migration files are in `alembic/versions/`.
@@ -33,7 +47,7 @@ Alembic is configured for SQLAlchemy migrations. Migration files are in `alembic
 ### Development Workflow
 Run both servers simultaneously:
 - Terminal 1: `npm run dev` (frontend on :8000)
-- Terminal 2: `python backend/devserver.py` (backend on :4876)
+- Terminal 2: `python backend/devserver.py` (backend on :3080)
 
 The Vite dev server proxies `/api/*` requests to the backend.
 
@@ -95,7 +109,7 @@ SQLite with SQLAlchemy ORM. WAL journaling enabled for concurrency.
 ## Environment
 
 Copy `.env.example` to `.env` and configure:
-- `DEVSERVER_PORT`: Backend port (default 4876)
+- `DEVSERVER_PORT`: Backend port (3080 in the example; required, Vite's proxy reads it)
 - `VITE_PORT`: Frontend dev port (default 8000)
 - `TMDB_API_KEY`: The Movie DB API key
 - `DATABASE_PATH`: SQLite database location

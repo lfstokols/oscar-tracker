@@ -10,9 +10,9 @@ logs/*
 var/logs/*
 backend/backups/
 Playground.ipynb
-var/database/db.sqlite-wal
-var/database/db.sqlite-shm
-var/database/db.sqlite.*
+# Local DB is built from var/seed/dev.sql (scripts/seed_dev_db.py); never commit it
+var/database/
+var/backups/
 fyi/big
 
 # For keeping empty directories git-tracked
