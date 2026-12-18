@@ -1,15 +1,10 @@
 import logging
 import time
-from functools import wraps
-from pprint import pformat
 from typing import Any, Callable
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
-
-import backend.utils.env_reader as env
 
 
 class APIArgumentError(Exception):
@@ -83,7 +78,7 @@ def catch_file_locked_error(
         if e.errno == 13:
             logging.error(
                 f"Locked file [Errno 13]: {func.__name__}({args}, {kwargs}) failed at {time.time()}"
-                + f"Uncaught. Error bubbled up to API."
+                + "Uncaught. Error bubbled up to API."
             )
             return LockedFileResponse
         raise
@@ -157,7 +152,9 @@ def apply_error_handling(app: FastAPI):
             return JSONResponse(
                 status_code=423,
                 content={
-                    "error": "File is locked, please try again later", "retryable": "true"},
+                    "error": "File is locked, please try again later",
+                    "retryable": "true",
+                },
             )
         raise exc
 
@@ -170,7 +167,9 @@ def apply_error_handling(app: FastAPI):
             return JSONResponse(
                 status_code=423,
                 content={
-                    "error": "File is locked, please try again later", "retryable": "true"},
+                    "error": "File is locked, please try again later",
+                    "retryable": "true",
+                },
             )
         raise exc
 
@@ -182,8 +181,7 @@ def apply_error_handling(app: FastAPI):
             f"Missing data: {exc.missing_data}",
             f"Malformed data: {exc.malformed_data}",
         )
-        should_delete_cookie = getattr(
-            request.state, "should_delete_cookie", False)
+        should_delete_cookie = getattr(request.state, "should_delete_cookie", False)
         body: dict[str, Any] = {
             "error": exc.message,
             "missing_data": exc.missing_data,
@@ -191,8 +189,7 @@ def apply_error_handling(app: FastAPI):
         }
         if should_delete_cookie:
             # Announce before doing
-            initial_user_id = getattr(
-                request.state, "initial_user_id_value", "unknown")
+            initial_user_id = getattr(request.state, "initial_user_id_value", "unknown")
             logging.info(
                 f"Deleting malformed activeUserId cookie. Active user id was <{initial_user_id}>"
             )
@@ -208,7 +205,7 @@ def apply_error_handling(app: FastAPI):
         logging.error(
             f"Unhandled exception in {request.method} {request.url.path}: "
             f"{type(exc).__name__}: {exc}",
-            exc_info=True  # This includes the traceback
+            exc_info=True,  # This includes the traceback
         )
         # Re-raise to let FastAPI handle the response, or return a 500 response
         raise exc

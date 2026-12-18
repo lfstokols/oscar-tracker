@@ -26,9 +26,13 @@ async def admin_page():
 async def get_admin_movies(year: int) -> list[dict[str, Any]]:
     """Get all movies for a year with all fields for admin editing."""
     with Session() as session:
-        movies = session.execute(
-            sa.select(Movie).where(Movie.year == year).order_by(Movie.title)
-        ).scalars().all()
+        movies = (
+            session.execute(
+                sa.select(Movie).where(Movie.year == year).order_by(Movie.title)
+            )
+            .scalars()
+            .all()
+        )
         return [
             {
                 "movie_id": m.movie_id,
@@ -48,14 +52,18 @@ async def get_admin_movies(year: int) -> list[dict[str, Any]]:
 async def update_admin_movie(movie_id: MovieID, data: dict[str, Any]) -> dict[str, Any]:
     """Update a movie's fields."""
     allowed_fields = {
-        "title", "imdb_id", "movie_db_id", "runtime", "poster_path", "subtitle_position"
+        "title",
+        "imdb_id",
+        "movie_db_id",
+        "runtime",
+        "poster_path",
+        "subtitle_position",
     }
     update_data = {k: v for k, v in data.items() if k in allowed_fields}
 
     with Session() as session:
         _ = session.execute(
-            sa.update(Movie).where(Movie.movie_id ==
-                                   movie_id).values(**update_data)
+            sa.update(Movie).where(Movie.movie_id == movie_id).values(**update_data)
         )
         session.commit()
 
@@ -176,9 +184,11 @@ async def create_admin_nomination(data: dict[str, Any]) -> dict[str, Any]:
 async def get_admin_categories() -> list[dict[str, Any]]:
     """Get all categories for dropdowns."""
     with Session() as session:
-        categories = session.execute(
-            sa.select(Category).order_by(Category.short_name)
-        ).scalars().all()
+        categories = (
+            session.execute(sa.select(Category).order_by(Category.short_name))
+            .scalars()
+            .all()
+        )
         return [
             {"category_id": c.category_id, "short_name": c.short_name}
             for c in categories
@@ -189,12 +199,17 @@ async def get_admin_categories() -> list[dict[str, Any]]:
 async def get_admin_key_dates() -> list[dict[str, Any]]:
     """Get all key dates for admin editing."""
     with Session() as session:
-        key_dates = session.execute(
-            sa.select(KeyDates).order_by(KeyDates.timestamp)
-        ).scalars().all()
+        key_dates = (
+            session.execute(sa.select(KeyDates).order_by(KeyDates.timestamp))
+            .scalars()
+            .all()
+        )
         return [
-            {"key_date_id": k.key_date_id,
-                "timestamp": k.timestamp, "description": k.description}
+            {
+                "key_date_id": k.key_date_id,
+                "timestamp": k.timestamp,
+                "description": k.description,
+            }
             for k in key_dates
         ]
 
@@ -208,7 +223,8 @@ async def create_admin_key_date(data: dict[str, Any]) -> dict[str, Any]:
 
     if not isinstance(date_str, str):
         raise HTTPException(
-            status_code=400, detail="Date is required and must be a string")
+            status_code=400, detail="Date is required and must be a string"
+        )
 
     try:
         timestamp = datetime.fromisoformat(date_str)
@@ -216,7 +232,7 @@ async def create_admin_key_date(data: dict[str, Any]) -> dict[str, Any]:
         # Fallback for simple date string if fromisoformat is strict or fails
         try:
             timestamp = datetime.strptime(date_str, "%Y-%m-%d")
-        except:
+        except Exception:
             raise HTTPException(status_code=400, detail="Invalid date format")
 
     with Session() as session:
@@ -227,7 +243,7 @@ async def create_admin_key_date(data: dict[str, Any]) -> dict[str, Any]:
         return {
             "key_date_id": new_kd.key_date_id,
             "timestamp": new_kd.timestamp,
-            "description": new_kd.description
+            "description": new_kd.description,
         }
 
 
@@ -247,9 +263,8 @@ async def update_admin_key_date(
                 updates["timestamp"] = datetime.fromisoformat(date_str)
             except (ValueError, TypeError):
                 try:
-                    updates["timestamp"] = datetime.strptime(
-                        date_str, "%Y-%m-%d")
-                except:
+                    updates["timestamp"] = datetime.strptime(date_str, "%Y-%m-%d")
+                except Exception:
                     pass
 
     if not updates:
@@ -269,5 +284,5 @@ async def update_admin_key_date(
         return {
             "key_date_id": kd.key_date_id,
             "timestamp": kd.timestamp,
-            "description": kd.description
+            "description": kd.description,
         }

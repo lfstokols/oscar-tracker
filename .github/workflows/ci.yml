@@ -1,0 +1,73 @@
+# Checks that must pass before code reaches main.
+#   - runs on every pull request
+#   - deploy.yml calls it (workflow_call) before deploying, so pushes to main
+#     are checked too without running it twice
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint (errors fail, warnings don't)
+        run: npm run lint
+
+      - name: Formatting
+        run: npm run format:check
+
+      - name: Build
+        run: npm run build:prod
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        run: pipx install poetry==2.2.1
+
+      - name: Install dependencies
+        run: poetry install --no-root
+
+      - name: Lint
+        run: poetry run ruff check --output-format github .
+
+      - name: Formatting
+        run: poetry run ruff format --check .
+
+      - name: Type check (errors fail, warnings don't)
+        run: poetry run pyright
+
+      # Builds a fresh database from the full migration chain, then checks the
+      # ORM models match it (i.e. nobody forgot to generate a migration).
+      - name: Migrations
+        run: |
+          db="sqlite:///$RUNNER_TEMP/ci.sqlite"
+          poetry run alembic -x sqlalchemy.url="$db" upgrade head
+          poetry run alembic -x sqlalchemy.url="$db" check
+        env:
+          ROOT_DIR: ${{ github.workspace }}

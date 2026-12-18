@@ -48,7 +48,6 @@ export default function RefreshWidget({
   return (
     <NoAccountBlocker hasAccess={canRefresh}>
       <DisplayedSettingsButton
-        hasActive={false}
         icon={<Icon isFetching={isFetching} />}
         isMobile={isMobile}
         onClick={handleRefresh}

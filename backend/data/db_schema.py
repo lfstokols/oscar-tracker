@@ -104,8 +104,7 @@ def init_db():
         _ = cursor.execute(
             "CREATE INDEX IF NOT EXISTS idx_nominations_year ON nominations(year)"
         )
-        _ = cursor.execute(
-            "CREATE INDEX IF NOT EXISTS idx_movies_year ON movies(year)")
+        _ = cursor.execute("CREATE INDEX IF NOT EXISTS idx_movies_year ON movies(year)")
         _ = cursor.execute(
             "CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist(user_id)"
         )
@@ -193,10 +192,10 @@ class User(Base):
     letterboxd: Mapped[str | None] = mapped_column(sa.String, nullable=True)
     email: Mapped[EmailStr | None] = mapped_column(Email_SQL, nullable=True)
     last_letterboxd_check: Mapped[datetime | None] = mapped_column(
-        sa.DateTime, nullable=True)
+        sa.DateTime, nullable=True
+    )
 
-    watchnotices = orm.relationship(
-        "Watchnotice", back_populates="user", viewonly=True)
+    watchnotices = orm.relationship("Watchnotice", back_populates="user", viewonly=True)
 
     movies = orm.relationship("Movie", secondary="watchlist", viewonly=True)
 
@@ -210,11 +209,9 @@ class Movie(Base):
     movie_db_id: Mapped[str | None] = mapped_column(sa.String, nullable=True)
     runtime: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     poster_path: Mapped[str | None] = mapped_column(sa.String, nullable=True)
-    subtitle_position: Mapped[int | None] = mapped_column(
-        sa.Integer, nullable=True)
+    subtitle_position: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
 
-    nominations = orm.relationship(
-        "Nomination", back_populates="movie", viewonly=True)
+    nominations = orm.relationship("Nomination", back_populates="movie", viewonly=True)
     watchnotices = orm.relationship(
         "Watchnotice", back_populates="movie", viewonly=True
     )
@@ -292,34 +289,56 @@ class Movie(Base):
     @runtime_minutes.inplace.expression
     @classmethod
     def _runtime_minutes_expr(cls) -> sa.ColumnElement[int | None]:
-        return (cls.runtime % 60).where(cls.runtime.isnot(None)).correlate(cls).scalar_subquery()
+        return (
+            (cls.runtime % 60)
+            .where(cls.runtime.isnot(None))
+            .correlate(cls)
+            .scalar_subquery()
+        )
 
     @hybrid_property
     def main_title(self) -> str:
         """Main title of the movie."""
-        return self.title if self.subtitle_position is None else self.title[:self.subtitle_position]
+        return (
+            self.title
+            if self.subtitle_position is None
+            else self.title[: self.subtitle_position]
+        )
 
     @main_title.inplace.expression
     @classmethod
     def _main_title_expr(cls) -> sa.ColumnElement[str]:
-        return sa.case(
-            (cls.subtitle_position.is_(None), cls.title),
-            else_=sa.func.substr(cls.title, 1, cls.subtitle_position),
-        ).correlate(cls).scalar_subquery()
+        return (
+            sa.case(
+                (cls.subtitle_position.is_(None), cls.title),
+                else_=sa.func.substr(cls.title, 1, cls.subtitle_position),
+            )
+            .correlate(cls)
+            .scalar_subquery()
+        )
 
     @hybrid_property
     def subtitle(self) -> str:
         """Subtitle of the movie."""
-        return "" if self.subtitle_position is None else self.title[self.subtitle_position + 1:]
+        return (
+            ""
+            if self.subtitle_position is None
+            else self.title[self.subtitle_position + 1 :]
+        )
 
     @subtitle.inplace.expression
     @classmethod
     def _subtitle_expr(cls) -> sa.ColumnElement[str]:
-        return sa.case(
-            (cls.subtitle_position.is_(None), ""),
-            else_=sa.func.substr(
-                cls.title, cls.subtitle_position + 1, sa.func.length(cls.title)),
-        ).correlate(cls).scalar_subquery()
+        return (
+            sa.case(
+                (cls.subtitle_position.is_(None), ""),
+                else_=sa.func.substr(
+                    cls.title, cls.subtitle_position + 1, sa.func.length(cls.title)
+                ),
+            )
+            .correlate(cls)
+            .scalar_subquery()
+        )
 
     # Add index on year column
     __table_args__ = (Index("idx_movies_year", "year"),)
@@ -327,8 +346,7 @@ class Movie(Base):
 
 class Category(Base):
     __tablename__ = "categories"
-    category_id: Mapped[CategoryID] = mapped_column(
-        CategoryID_SQL, primary_key=True)
+    category_id: Mapped[CategoryID] = mapped_column(CategoryID_SQL, primary_key=True)
     short_name: Mapped[str] = mapped_column(sa.String, nullable=False)
     full_name: Mapped[str] = mapped_column(sa.String, nullable=False)
     max_nominations: Mapped[int] = mapped_column(sa.Integer)
@@ -352,15 +370,15 @@ class Nomination(Base):
     )
     year: Mapped[int] = mapped_column(sa.Integer)
     movie_id: Mapped[MovieID] = mapped_column(
-        MovieID_SQL, sa.ForeignKey("movies.movie_id"))
+        MovieID_SQL, sa.ForeignKey("movies.movie_id")
+    )
     category_id: Mapped[CategoryID] = mapped_column(
-        CategoryID_SQL, sa.ForeignKey("categories.category_id"))
+        CategoryID_SQL, sa.ForeignKey("categories.category_id")
+    )
     note: Mapped[str | None] = mapped_column(sa.String, nullable=True)
 
-    movie = orm.relationship(
-        "Movie", back_populates="nominations", viewonly=True)
-    category = orm.relationship(
-        "Category", back_populates="nominations", viewonly=True)
+    movie = orm.relationship("Movie", back_populates="nominations", viewonly=True)
+    category = orm.relationship("Category", back_populates="nominations", viewonly=True)
 
     # Add index on year column
     __table_args__ = (Index("idx_nominations_year", "year"),)
@@ -370,16 +388,15 @@ class Watchnotice(Base):
     __tablename__ = "watchlist"
     year: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     user_id: Mapped[UserID] = mapped_column(
-        UserID_SQL, sa.ForeignKey("users.user_id"), primary_key=True)
+        UserID_SQL, sa.ForeignKey("users.user_id"), primary_key=True
+    )
     movie_id: Mapped[MovieID] = mapped_column(
-        MovieID_SQL, sa.ForeignKey("movies.movie_id"), primary_key=True)
-    status: Mapped[WatchStatus] = mapped_column(
-        WatchStatus_SQL, nullable=False)
+        MovieID_SQL, sa.ForeignKey("movies.movie_id"), primary_key=True
+    )
+    status: Mapped[WatchStatus] = mapped_column(WatchStatus_SQL, nullable=False)
 
-    user = orm.relationship(
-        "User", back_populates="watchnotices", viewonly=True)
-    movie = orm.relationship(
-        "Movie", back_populates="watchnotices", viewonly=True)
+    user = orm.relationship("User", back_populates="watchnotices", viewonly=True)
+    movie = orm.relationship("Movie", back_populates="watchnotices", viewonly=True)
 
     # Add index on user_id column
     __table_args__ = (Index("idx_watchlist_user", "user_id"),)
@@ -388,7 +405,8 @@ class Watchnotice(Base):
 class KeyDates(Base):
     __tablename__ = "key_dates"
     key_date_id: Mapped[int] = mapped_column(
-        sa.Integer, primary_key=True, autoincrement=True)
+        sa.Integer, primary_key=True, autoincrement=True
+    )
     timestamp: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False)
     description: Mapped[str] = mapped_column(sa.String, nullable=True)
 

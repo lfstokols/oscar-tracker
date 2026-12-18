@@ -21,7 +21,7 @@ def normalize_title(title: str) -> str:
     # Remove leading articles
     for article in ["the ", "a ", "an "]:
         if result.startswith(article):
-            result = result[len(article):]
+            result = result[len(article) :]
             break
 
     # Normalize dashes and colons to spaces
@@ -70,7 +70,7 @@ def find_similar_titles(
     titles = list(set(normalized_titles))  # Deduplicate
 
     for i, title1 in enumerate(titles):
-        for title2 in titles[i + 1:]:
+        for title2 in titles[i + 1 :]:
             # Skip if identical (already handled by grouping)
             if title1 == title2:
                 continue

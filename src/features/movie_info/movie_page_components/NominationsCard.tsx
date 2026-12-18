@@ -12,7 +12,11 @@ import {
 import Entry from '../../../components/SingleNomEntry';
 import {useNavigateToFilterState} from '../../../hooks/useFilterState';
 import {CategoryList, NomList} from '../../../types/APIDataSchema';
-import {CategoryType, Grouping, grouping_display_names} from '../../../types/Enums';
+import {
+  CategoryType,
+  Grouping,
+  grouping_display_names,
+} from '../../../types/Enums';
 import {getFlag, getSong} from '../../../utils/CategoryMetadata';
 
 type NominationWithCategory = {

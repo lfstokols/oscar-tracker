@@ -47,7 +47,9 @@ async def serve_letterboxd_search(searchTerm: str) -> HTMLResponse:
 
 
 @router.get("/get_link")
-async def serve_get_link(id: MovieID, service: Literal["justwatch", "imdb"]) -> dict[str, Primitive]:
+async def serve_get_link(
+    id: MovieID, service: Literal["justwatch", "imdb"]
+) -> dict[str, Primitive]:
     """
     Returns a link to the service for the given movie_id and service.
     """
@@ -76,13 +78,13 @@ async def serve_moviedb(request: api_MovieDbRequest) -> HTMLResponse:
     """
     Just a proxy for moviedb.org
     """
-    url = "https://www.moviedb.org/"
     async with httpx.AsyncClient() as client:
         response = (
-            await client.get(f"{TMDB_API_BASE}/{request.endpoint}",
-                             params=request.params,
-                             headers=TMDB_HEADERS,
-                             )
+            await client.get(
+                f"{TMDB_API_BASE}/{request.endpoint}",
+                params=request.params,
+                headers=TMDB_HEADERS,
+            )
         ).raise_for_status()
     return HTMLResponse(content=response.json())
 
@@ -96,8 +98,9 @@ async def get_tmdb_movie(tmdb_id: int) -> dict[str, Any]:
     endpoint = f"{TMDB_API_BASE}/movie/{tmdb_id}"
     params = {"append_to_response": "credits,watch/providers"}
     async with httpx.AsyncClient() as client:
-        response = (await client.get(endpoint, headers=TMDB_HEADERS, params=params)).\
-            raise_for_status()
+        response = (
+            await client.get(endpoint, headers=TMDB_HEADERS, params=params)
+        ).raise_for_status()
     return response.json()
 
 
@@ -109,13 +112,12 @@ async def get_tmdb_movie_by_movie_id(movie_id: MovieID) -> dict[str, Any]:
     """
     with Session() as session:
         movie = (
-            session.query(Movie.movie_db_id)
-            .filter(Movie.movie_id == movie_id)
-            .first()
+            session.query(Movie.movie_db_id).filter(Movie.movie_id == movie_id).first()
         )
         if movie is None:
-            raise APIArgumentError(f"Movie not found: {movie_id}", [
-                                   ("movie_id", "path")])
+            raise APIArgumentError(
+                f"Movie not found: {movie_id}", [("movie_id", "path")]
+            )
         if movie[0] is None:
             raise APIArgumentError(
                 f"Movie {movie_id} has no TMDB ID", [("movie_id", "path")]
