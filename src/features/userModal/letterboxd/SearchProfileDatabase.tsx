@@ -1,5 +1,5 @@
 import {API_BASE_URL} from '../../../config/GlobalConstants';
-import { Endpoints } from '../../../types/Enums';
+import {Endpoints} from '../../../types/Enums';
 
 export interface LProfile {
   username: string;

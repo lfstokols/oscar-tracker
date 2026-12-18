@@ -37,12 +37,12 @@ def get_number_of_movies(year: int, shortsIsOne: bool = False) -> int:
         ).scalar_one()
         if shortsIsOne:
             num_short_films = session.execute(
-                sa.select(sa.func.sum(Category.max_nominations)
-                          ).where(Category.is_short)
+                sa.select(sa.func.sum(Category.max_nominations)).where(
+                    Category.is_short
+                )
             ).scalar_one()
             num_short_categories = session.execute(
-                sa.select(sa.func.count(Category.category_id)
-                          ).where(Category.is_short)
+                sa.select(sa.func.count(Category.category_id)).where(Category.is_short)
             ).scalar_one()
             return total - num_short_films + num_short_categories
         return total
@@ -56,9 +56,7 @@ def get_movies(year: int, idList: list[MovieID] | None = None) -> list[Movie]:
     query = (
         sa.select(Movie)
         .where(Movie.year == year)
-        .options(
-            selectinload(Movie.nominations).selectinload(Nomination.category)
-        )
+        .options(selectinload(Movie.nominations).selectinload(Nomination.category))
     )
     if idList:
         query = query.where(Movie.movie_id.in_(idList))
@@ -71,8 +69,7 @@ def get_movies(year: int, idList: list[MovieID] | None = None) -> list[Movie]:
 
 
 def get_users(idList: list[UserID] | None = None) -> list[dict[str, Any]]:
-    query = sa.select(User.user_id.label(
-        "id"), User.username).select_from(User)
+    query = sa.select(User.user_id.label("id"), User.username).select_from(User)
     if idList:
         query = query.where(User.user_id.in_(idList))
     with Session() as session:
@@ -149,8 +146,7 @@ async def get_user_propic(letterboxd_username: str | None) -> str | None:
             return avatar.attrs["src"]
         return None
     except (httpx.HTTPStatusError, AttributeError) as e:
-        logging.error(
-            f"Error getting user propic for {letterboxd_username}", e)
+        logging.error(f"Error getting user propic for {letterboxd_username}", e)
         return None
 
 
@@ -166,16 +162,23 @@ def get_category_completion_dict(
     all_groupings = [g.value for g in Grouping]
 
     with Session() as session:
-        result = session.execute(sa.select(Category.category_id).where(sa.exists(
-            sa.select(Nomination.nomination_id)
-            .where(Nomination.category_id == Category.category_id)
-            .where(Nomination.year == year)
-        ))).scalars().all()
+        result = (
+            session.execute(
+                sa.select(Category.category_id).where(
+                    sa.exists(
+                        sa.select(Nomination.nomination_id)
+                        .where(Nomination.category_id == Category.category_id)
+                        .where(Nomination.year == year)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
     all_categories = [c for c in result]
 
     seen_watchlist = (
-        sa.select(User.user_id.label("user_id"),
-                  Watchnotice.movie_id.label("movie_id"))
+        sa.select(User.user_id.label("user_id"), Watchnotice.movie_id.label("movie_id"))
         .select_from(User)
         .outerjoin(
             Watchnotice,
@@ -188,8 +191,7 @@ def get_category_completion_dict(
         .subquery()
     )
     todo_watchlist = (
-        sa.select(User.user_id.label("user_id"),
-                  Watchnotice.movie_id.label("movie_id"))
+        sa.select(User.user_id.label("user_id"), Watchnotice.movie_id.label("movie_id"))
         .select_from(User)
         .outerjoin(
             Watchnotice,
@@ -202,8 +204,7 @@ def get_category_completion_dict(
         .subquery()
     )
     all_movies = (
-        sa.select(User.user_id.label("user_id"),
-                  Movie.movie_id.label("movie_id"))
+        sa.select(User.user_id.label("user_id"), Movie.movie_id.label("movie_id"))
         .select_from(User)
         .join(Movie, sa.true())  # * Cartesian product
         .where(Movie.year == year)
@@ -276,8 +277,7 @@ def format_category_completion_dict(
     todo_data: list[_CategoryCompletionDict],
     total_data: list[_CategoryCompletionDict],
 ) -> dict[UserID, dict[CategoryCompletionKey, dict[countTypes, int]]]:
-    result: dict[UserID, dict[countTypes,
-                              dict[CategoryCompletionKey, int]]] = {}
+    result: dict[UserID, dict[countTypes, dict[CategoryCompletionKey, int]]] = {}
     for row in seen_data:
         user_id = cast(UserID, row.pop("id"))
         result[user_id] = {"seen": row}
@@ -291,8 +291,7 @@ def format_category_completion_dict(
         if user_id not in result:
             result[user_id] = {}
         result[user_id]["total"] = row
-    output: dict[UserID, dict[CategoryCompletionKey,
-                              dict[countTypes, int]]] = {}
+    output: dict[UserID, dict[CategoryCompletionKey, dict[countTypes, int]]] = {}
     for user_id in result:
         # Use "total" as the key source since it's always present (Cartesian product)
         # "seen" and "todo" may be missing for new users with no watch data
@@ -420,16 +419,15 @@ def get_categories(year: int) -> list[dict[str, Any]]:
 
 def get_years() -> list[int]:
     with Session() as session:
-        result = session.execute(
-            sa.select(Nomination.year).distinct()
-        )
-        return [year for year, in result]
+        result = session.execute(sa.select(Nomination.year).distinct())
+        return [year for (year,) in result]
 
 
 def get_key_dates() -> Sequence[tuple[datetime, str]]:
     with Session() as session:
         result = session.execute(
-            sa.select(KeyDates.timestamp, KeyDates.description)
-            .order_by(KeyDates.timestamp)
+            sa.select(KeyDates.timestamp, KeyDates.description).order_by(
+                KeyDates.timestamp
+            )
         )
         return [tuple(row) for row in result.all()]

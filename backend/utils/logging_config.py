@@ -61,13 +61,15 @@ class SpecialEventFilter(logging.Filter):
 
     @override
     def filter(self, record):
-        return getattr(record, 'category', None) == self.category
+        return getattr(record, "category", None) == self.category
 
 
 class HTTPHandler(logging.Handler):
     """Custom handler that makes HTTP requests for error logs"""
 
-    def __init__(self, url: str, method: str = 'POST', headers: dict[str, str] | None = None):
+    def __init__(
+        self, url: str, method: str = "POST", headers: dict[str, str] | None = None
+    ):
         super().__init__()
         self.url = url
         self.method = method
@@ -79,7 +81,7 @@ class HTTPHandler(logging.Handler):
             import httpx  # Import here to avoid loading unless needed
 
             message = f"ERROR: {record.getMessage()}"
-            message = message.encode(encoding='utf-8', errors='replace')
+            message = message.encode(encoding="utf-8", errors="replace")
 
             # Make the HTTP request
             response = httpx.request(
@@ -106,7 +108,8 @@ class NotificationFormatter(logging.Formatter):
     @override
     def format(self, record):
         full_message = super().format(record)
-        return full_message.split('\n')[0]
+        return full_message.split("\n")[0]
+
 
 # class SafeRotatingFileHandler(RotatingFileHandler):
 #     def rotate(self, source, dest):
@@ -143,7 +146,6 @@ def setup_special_handler(log_dir: Path, category: str):
 def setup_logging(log_dir: Path):
     # * Create /logs/ directory if it doesn't exist
     log_dir.mkdir(parents=True, exist_ok=True)
-
 
     # * Clear existing handlers
     # root = logging.getLogger()
@@ -196,7 +198,7 @@ def setup_logging(log_dir: Path):
     error_notification_handler = HTTPHandler(
         url=env.LOG_ENDPOINT,
         headers={},
-        method='POST',
+        method="POST",
     )
     error_notification_handler.setFormatter(NotificationFormatter())
     error_notification_handler.setLevel(logging.ERROR)

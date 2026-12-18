@@ -72,7 +72,9 @@ def num_movies_marked() -> sa.Select[tuple[UserID, int, int, int, int]]:
     )
 
 
-def get_filtered_watchlist(status: Literal["seen", "todo", "both"], year: int) -> sa.Subquery[tuple[UserID, MovieID]]:
+def get_filtered_watchlist(
+    status: Literal["seen", "todo", "both"], year: int
+) -> sa.Subquery[tuple[UserID, MovieID]]:
     """
     Returns a subquery of the watchlist filtered by status and year.
     No guarantees on a given user existing in the subquery.
@@ -90,7 +92,9 @@ def get_filtered_watchlist(status: Literal["seen", "todo", "both"], year: int) -
         status_filter = Watchnotice.status == WatchStatus.TODO
     else:
         status_filter = sa.or_(
-            Watchnotice.status == WatchStatus.SEEN, Watchnotice.status == WatchStatus.TODO)
+            Watchnotice.status == WatchStatus.SEEN,
+            Watchnotice.status == WatchStatus.TODO,
+        )
     return (
         sa.select(
             Watchnotice.user_id,
@@ -142,7 +146,8 @@ def num_categories_completed(
         sa.select(
             num_in_cat.c.user_id,
             num_in_cat.c.category_id,
-        ).select_from(num_in_cat)
+        )
+        .select_from(num_in_cat)
         .join(Category, num_in_cat.c.category_id == Category.category_id)
         .where(num_in_cat.c.num == Category.max_nominations)
         .subquery()

@@ -5,6 +5,7 @@ from backend.types.api_schemas import CategoryID, MovieID
 
 class NominationRow(BaseModel):
     """A single row from the nominations CSV."""
+
     title: str
     category_id: CategoryID
     note: str | None = None
@@ -12,12 +13,14 @@ class NominationRow(BaseModel):
 
 class NominationPreviewRequest(BaseModel):
     """Request body for the nominations preview endpoint."""
+
     year: int = Field(ge=1927, le=2100)
     rows: list[NominationRow]
 
 
 class MovieToCreate(BaseModel):
     """A movie that will be created during import."""
+
     normalized_title: str
     original_titles: list[str]
     row_indices: list[int]
@@ -25,6 +28,7 @@ class MovieToCreate(BaseModel):
 
 class SimilarTitleWarning(BaseModel):
     """Warning about titles that are similar but will be treated as different."""
+
     type: str = "similar_titles"
     titles: list[str]
     message: str
@@ -32,6 +36,7 @@ class SimilarTitleWarning(BaseModel):
 
 class SpellingVariationWarning(BaseModel):
     """Warning about different spellings that will be merged into one movie."""
+
     type: str = "spelling_variation"
     titles: list[str]
     chosen_title: str
@@ -44,6 +49,7 @@ ImportWarning = SimilarTitleWarning | SpellingVariationWarning
 
 class NominationPreviewResponse(BaseModel):
     """Response from the nominations preview endpoint."""
+
     movies_to_create: list[MovieToCreate]
     warnings: list[ImportWarning]
     nomination_count: int
@@ -51,6 +57,7 @@ class NominationPreviewResponse(BaseModel):
 
 class NominationImportResponse(BaseModel):
     """Response from the nominations import endpoint."""
+
     movies_created: int
     nominations_created: int
     movie_ids: list[MovieID]
@@ -67,6 +74,7 @@ class EnrichRequest(BaseModel):
     By default, both operations only process movies missing the relevant data.
     Use force_search/force_hydrate to reprocess all movies.
     """
+
     year: int = Field(ge=1927, le=2100)
     search: bool = True
     force_search: bool = False
@@ -76,6 +84,7 @@ class EnrichRequest(BaseModel):
 
 class SearchResult(BaseModel):
     """Result of searching for a single movie's TMDB ID."""
+
     movie_id: MovieID
     title: str
     tmdb_id: int | None = None
@@ -86,6 +95,7 @@ class SearchResult(BaseModel):
 
 class HydrateResult(BaseModel):
     """Result of hydrating a single movie's metadata."""
+
     movie_id: MovieID
     title: str
     status: str  # "success", "skipped", "error"
@@ -94,6 +104,7 @@ class HydrateResult(BaseModel):
 
 class EnrichResponse(BaseModel):
     """Response from the TMDB enrichment endpoint."""
+
     search_found: int = 0
     search_not_found: int = 0
     search_skipped: int = 0

@@ -58,9 +58,7 @@ def validate_category_completion_dict(
     ],
 ) -> dict[UserID, api_CategoryCompletions]:
     return {
-        UserValidator(user=k)
-        .user: api_CategoryCompletions(**v)  # pyright: ignore[reportArgumentType]
-        .model_dump()  # pyright: ignore[]
+        UserValidator(user=k).user: api_CategoryCompletions(**v).model_dump()  # pyright: ignore[reportArgumentType]  # pyright: ignore[]
         for k, v in category_completion_dict.items()
     }
 

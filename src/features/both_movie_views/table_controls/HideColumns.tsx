@@ -28,10 +28,7 @@ export default function HideColumnsWidget({
 
   return (
     <Paper>
-      <DisplayedButton
-        isMobile={isMobile}
-        onClick={handleClick}
-      />
+      <DisplayedButton isMobile={isMobile} onClick={handleClick} />
       {!!isOpen && (
         <PlaceholderMenu
           hiddenColumns={hiddenColumns}

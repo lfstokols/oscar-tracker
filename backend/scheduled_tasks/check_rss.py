@@ -24,8 +24,7 @@ async def update_user_watchlist(user_id: UserID) -> bool:
     # * add to watchlist
     for id in idlist:
         logging.debug(f"Adding {id} to watchlist for {user_id}")
-        mu.add_watchlist_entry(current_year, user_id, id,
-                               WatchStatus(WatchStatus.SEEN))
+        mu.add_watchlist_entry(current_year, user_id, id, WatchStatus(WatchStatus.SEEN))
     if len(idlist) > 0:
         return True
     return False
@@ -85,10 +84,10 @@ async def get_movie_list_from_rss(user_id: UserID, year: int) -> list[MovieID]:
     # * identify the movies
     movies = qu.get_movies(year)
     sample_data: list[list[MovieID | None]] = [
-        [m.movie_id, m.movie_db_id] for m in movies[:3]]
+        [m.movie_id, m.movie_db_id] for m in movies[:3]
+    ]
     sample_strings = [f"{x[0]}: {type(x[1])} {x[1]}" for x in sample_data]
-    logging.debug(
-        f"The movie data has tmdb ids like {', '.join(sample_strings)}")
+    logging.debug(f"The movie data has tmdb ids like {', '.join(sample_strings)}")
     my_id_list = [
         movie.movie_id
         for movie in movies

@@ -73,7 +73,7 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run(
-        'backend.devserver:app',
+        "backend.devserver:app",
         host="0.0.0.0",
         port=env.DEVSERVER_PORT,
         log_level="info" if env.RUN_DEBUG else "warning",
