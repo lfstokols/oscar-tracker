@@ -29,18 +29,24 @@ import backend.utils.env_reader as env  # noqa: E402  (needs ROOT_DIR set first)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the local dev DB from var/seed/dev.sql.")
+    parser = argparse.ArgumentParser(
+        description="Build the local dev DB from var/seed/dev.sql."
+    )
     _ = parser.add_argument(
         "--reset", action="store_true", help="delete the existing local DB first"
     )
     args = parser.parse_args()
 
     db_path = env.DATABASE_PATH / env.SQLITE_FILE_NAME
-    sidecars = [db_path.with_name(db_path.name + s) for s in ("-wal", "-shm", "-journal")]
+    sidecars = [
+        db_path.with_name(db_path.name + s) for s in ("-wal", "-shm", "-journal")
+    ]
 
     if db_path.exists() and db_path.stat().st_size > 0:
         if not args.reset:
-            print(f"{db_path} already exists; leaving it alone. Use --reset to rebuild it.")
+            print(
+                f"{db_path} already exists; leaving it alone. Use --reset to rebuild it."
+            )
             return
         print(f"Removing {db_path}")
     for p in (db_path, *sidecars):
@@ -54,7 +60,15 @@ def main() -> None:
 
     print("Running alembic upgrade head")
     _ = subprocess.run(
-        [sys.executable, "-m", "alembic", "-x", f"sqlalchemy.url=sqlite:///{db_path}", "upgrade", "head"],
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "-x",
+            f"sqlalchemy.url=sqlite:///{db_path}",
+            "upgrade",
+            "head",
+        ],
         cwd=REPO_ROOT,
         check=True,
     )
