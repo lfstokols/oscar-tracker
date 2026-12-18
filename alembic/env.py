@@ -4,7 +4,7 @@ import sys
 from logging.config import fileConfig
 from pathlib import Path
 
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, make_url, pool
 
 from alembic import context
 
@@ -35,11 +35,14 @@ target_metadata = Base.metadata
 def get_url() -> str:
     """Get database URL, allowing -x sqlalchemy.url=... override."""
     x_args = context.get_x_argument(as_dictionary=True)
-    if "sqlalchemy.url" in x_args:
-        return x_args["sqlalchemy.url"]
-    url = config.get_main_option("sqlalchemy.url")
+    url = x_args.get("sqlalchemy.url") or config.get_main_option("sqlalchemy.url")
     if url is None:
         raise ValueError("sqlalchemy.url is not set")
+    # The local DB dir is gitignored, so it may not exist yet (fresh clone, CI).
+    # SQLite creates the file but not its parent directory.
+    db_file = make_url(url).database
+    if url.startswith("sqlite") and db_file and db_file != ":memory:":
+        Path(db_file).parent.mkdir(parents=True, exist_ok=True)
     return url
 
 
