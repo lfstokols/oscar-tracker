@@ -146,7 +146,7 @@ async def get_user_propic(letterboxd_username: str | None) -> str | None:
             return avatar.attrs["src"]
         return None
     except (httpx.HTTPStatusError, AttributeError) as e:
-        logging.error(f"Error getting user propic for {letterboxd_username}", e)
+        logging.error(f"Error getting user propic for {letterboxd_username}: {e}")
         return None
 
 
