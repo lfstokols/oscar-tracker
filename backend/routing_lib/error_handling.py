@@ -178,9 +178,9 @@ def apply_error_handling(app: FastAPI):
     @app.exception_handler(APIArgumentError)
     async def custom_argument_error_handler(request: Request, exc: APIArgumentError):
         logging.warning(
-            f"APIArgumentError: {exc.message}",
-            f"Missing data: {exc.missing_data}",
-            f"Malformed data: {exc.malformed_data}",
+            f"APIArgumentError: {exc.message}; "
+            f"Missing data: {exc.missing_data}; "
+            f"Malformed data: {exc.malformed_data}"
         )
         should_delete_cookie = getattr(
             request.state, "should_delete_cookie", False)
