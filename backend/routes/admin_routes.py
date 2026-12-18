@@ -216,7 +216,7 @@ async def create_admin_key_date(data: dict[str, Any]) -> dict[str, Any]:
         # Fallback for simple date string if fromisoformat is strict or fails
         try:
             timestamp = datetime.strptime(date_str, "%Y-%m-%d")
-        except:
+        except Exception:
             raise HTTPException(status_code=400, detail="Invalid date format")
 
     with Session() as session:
@@ -249,7 +249,7 @@ async def update_admin_key_date(
                 try:
                     updates["timestamp"] = datetime.strptime(
                         date_str, "%Y-%m-%d")
-                except:
+                except Exception:
                     pass
 
     if not updates:

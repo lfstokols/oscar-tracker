@@ -112,10 +112,10 @@ def num_categories_completed(
         filtered_watchlist = get_filtered_watchlist("both", year)
     else:
         logging.error(
-            f"Tried to use status.BLANK in num_categories_completed, most likely due to writing loop while distracted."
+            "Tried to use status.BLANK in num_categories_completed, most likely due to writing loop while distracted."
         )
         raise ValueError(
-            f"WatchStatus.BLANK is not a valid status for num_categories_completed."
+            "WatchStatus.BLANK is not a valid status for num_categories_completed."
         )
 
     # * Every entry corresponds to a user watching a movie nominated in that category

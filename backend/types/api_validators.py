@@ -102,7 +102,7 @@ def validate_user_id(
     """
     try:
         return UserValidator(user=id).user, 0
-    except ValueError as e:
+    except ValueError:
         response = UserValidator(user="usr_000000").user, 1
         if log_errors:
             if (x := inspect.currentframe()) is None or (
@@ -137,7 +137,7 @@ def validate_movie_id(
     """
     try:
         return MovieValidator(movie=id).movie, 0
-    except ValueError as e:
+    except ValueError:
         response = MovieValidator(movie="mov_000000").movie, 1
         if log_errors:
             if (x := inspect.currentframe()) is None or (
@@ -159,6 +159,6 @@ def validate_movie_id(
 
 
 def validate_watchstatus(status: str) -> tuple[WatchStatus, int]:
-    if not status in WatchStatus._value2member_map_:
+    if status not in WatchStatus._value2member_map_:
         return WatchStatus.BLANK, 1
     return WatchStatus(status), 0

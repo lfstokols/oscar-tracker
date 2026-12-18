@@ -76,7 +76,6 @@ async def serve_moviedb(request: api_MovieDbRequest) -> HTMLResponse:
     """
     Just a proxy for moviedb.org
     """
-    url = "https://www.moviedb.org/"
     async with httpx.AsyncClient() as client:
         response = (
             await client.get(f"{TMDB_API_BASE}/{request.endpoint}",

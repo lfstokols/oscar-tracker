@@ -1,7 +1,7 @@
 import logging
 from typing import Annotated, Type, TypeVar, cast
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Request
 
 import backend.data.queries as qu
 from backend.routing_lib.error_handling import APIArgumentError, YearError

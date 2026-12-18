@@ -1,15 +1,11 @@
 import logging
 import time
-from functools import wraps
-from pprint import pformat
 from typing import Any, Callable
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
 
-import backend.utils.env_reader as env
 
 
 class APIArgumentError(Exception):
@@ -83,7 +79,7 @@ def catch_file_locked_error(
         if e.errno == 13:
             logging.error(
                 f"Locked file [Errno 13]: {func.__name__}({args}, {kwargs}) failed at {time.time()}"
-                + f"Uncaught. Error bubbled up to API."
+                + "Uncaught. Error bubbled up to API."
             )
             return LockedFileResponse
         raise

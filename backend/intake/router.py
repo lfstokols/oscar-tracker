@@ -13,7 +13,6 @@ from backend.intake.schemas import (
     NominationImportResponse,
     NominationPreviewRequest,
     NominationPreviewResponse,
-    SearchResult,
     SimilarTitleWarning,
     SpellingVariationWarning,
 )

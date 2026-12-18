@@ -29,5 +29,21 @@ cloudscraper = "^1.2.71"
 rapidfuzz = "^3.0.0"
 
 [tool.poetry.group.dev.dependencies]
-autopep8 = "^2.3.2"
+ruff = "^0.17.8"
 
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+extend-exclude = ["fyi", "docs"]
+
+[tool.ruff.lint]
+# Ruff defaults (pyflakes + core pycodestyle errors). Import sorting ("I") is
+# deliberately off: some modules depend on import order (ROOT_DIR / .env setup).
+select = ["E4", "E7", "E9", "F"]
+# Star imports from backend.types.* are an intentional pattern in this codebase.
+ignore = ["F403", "F405"]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic's env.py imports app code before it can configure paths.
+"alembic/env.py" = ["E402"]

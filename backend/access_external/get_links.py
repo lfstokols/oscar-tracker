@@ -20,24 +20,24 @@ async def get_justwatch(tmdb_id: int) -> tuple[str, int]:
         response = await client.get(url)
     soup = BeautifulSoup(response.text, "html.parser")
     ott_div = soup.find("div", class_="ott_title")
-    if ott_div is None or type(ott_div) != Tag:
+    if ott_div is None or type(ott_div) is not Tag:
         raise externalAPIError(
             f"No JustWatch URL found for {tmdb_id}: no ott_title block found")
     text = ott_div.find_next('p')
-    if text is None or type(text) != Tag:
+    if text is None or type(text) is not Tag:
         raise externalAPIError(
             f"No JustWatch URL found for {tmdb_id}: no text found after ott_title block")
     if re.fullmatch(r"^(There are no offers).*", text.text.strip()):
         return text.text.strip(), 1
     link = text.find("a")
-    if link is None or type(link) != Tag or "href" not in link.attrs:
+    if link is None or type(link) is not Tag or "href" not in link.attrs:
         logging.debug(f"No link found for {tmdb_id}: {text.text.strip()}")
         raise externalAPIError(
             f"No JustWatch URL found for {tmdb_id}: no link found after ott_title block")
     justwatch_url = link["href"]
-    if type(justwatch_url) == list and len(justwatch_url) > 0 and type(justwatch_url[0]) == str:
+    if type(justwatch_url) is list and len(justwatch_url) > 0 and type(justwatch_url[0]) is str:
         justwatch_url = justwatch_url[0]
-    if justwatch_url is None or type(justwatch_url) != str:
+    if justwatch_url is None or type(justwatch_url) is not str:
         raise externalAPIError(
             f"No JustWatch URL found for {tmdb_id}: link href is not a string")
     return justwatch_url, 0

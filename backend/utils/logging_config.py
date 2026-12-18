@@ -1,11 +1,8 @@
 import logging
-import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from logging.handlers import (
-    RotatingFileHandler,
     TimedRotatingFileHandler,
-    WatchedFileHandler,
 )
 from pathlib import Path
 from typing import override
@@ -92,7 +89,7 @@ class HTTPHandler(logging.Handler):
                 content=message,
             )
             response.raise_for_status()
-        except Exception as e:
+        except Exception:
             # Don't raise exceptions in handler
             self.handleError(record)
 
@@ -147,8 +144,6 @@ def setup_logging(log_dir: Path):
     # * Create /logs/ directory if it doesn't exist
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    # * Add timestamp to log files to prevent overwriting
-    timestamp = datetime.now().strftime("%Y_%m_%d__%H_%M_%S")
 
     # * Clear existing handlers
     # root = logging.getLogger()
