@@ -24,11 +24,6 @@ PosterPath = Annotated[str, StringConstraints(pattern=r"^/[0-9a-zA-Z]*\.jpg$")]
 
 
 # * Enums
-# class WatchStatus_pyd(str, Enum):
-#     SEEN = "seen"
-#     TODO = "todo"
-#     BLANK = "blank"
-# WatchStatus_pyd = my_types.WatchStatus
 
 
 class Grouping_pyd(str, Enum):

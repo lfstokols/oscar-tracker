@@ -24,7 +24,7 @@ export default function SignUp({closer}: Props) {
   const [emailError, setEmailError] = useState(false);
   const [emailErrorMessage, setEmailErrorMessage] = useState('');
   const notifications = useNotifications();
-  const queryClient = useQueryClient(); // TODO - move this to a global provider?
+  const queryClient = useQueryClient();
   const setActiveUserId = useOscarAppContext().setActiveUserId;
   const mutation = useMutation({
     mutationFn: addUserMutationFn(),

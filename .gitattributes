@@ -1,37 +1,3 @@
-# Exclude files from server version
-#syntax is `filename export-ignore` or `folder/ export-ignore`
-
-# Config files
-vite.config.mjs export-ignore
-.gitignore export-ignore
-.pylintrc export-ignore
-babel.config.js export-ignore
-package.json export-ignore
-package-lock.json export-ignore
-tsconfig.json export-ignore
-env.json export-ignore
-mypy.ini export-ignore
-eslint.config.mjs export-ignore
-config.local.example.ps1 export-ignore
-.prettierrc export-ignore
-.env.example export-ignore
-.gitattributes export-ignore
-
-
-# Things only needed here
-requirements-dev.txt export-ignore
-README.md export-ignore
-index.html export-ignore
-upload.to.server.ps1 export-ignore
-
-
-# Dev Folders
-src/ export-ignore
-fyi/ export-ignore
-
-# Database (remote is source of truth)
-backend/database/ export-ignore
-
 ## EOL to unix, force conversion
 
 # Force LF for all text files

@@ -34,12 +34,3 @@ export default function AppContent({
     </Box>
   );
 }
-
-// function YearlessRedirect(): React.ReactElement {
-//   const params = useParams();
-//   return <Navigate to={`/${params.tab}/${DEFAULT_YEAR}`} replace />;
-// }
-// function TablessRedirect(): React.ReactElement {
-//   const params = useParams();
-//   return <Navigate to={`/${LEGACY_URL}/${params.year}`} replace />;
-// }

@@ -42,9 +42,6 @@ export default function UserButton(): React.ReactElement {
     const avatar = (
       <UserAvatar userId={activeUserId} username={activeUsername ?? ' '} />
     );
-    // if (isMobile) {
-    //   return <IconButton onClick={openProfile} />;
-    // }
     return (
       <div style={{display: 'flex', alignItems: 'center'}}>
         {isMobile ? (

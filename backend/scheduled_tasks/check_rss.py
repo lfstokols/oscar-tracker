@@ -33,13 +33,6 @@ async def update_user_watchlist(user_id: UserID) -> bool:
 async def fetch_rss(account: str) -> BeautifulSoup:
     async with httpx.AsyncClient() as client:
         response = await client.get(f"https://letterboxd.com/{account}/rss/")
-    # * Uncomment for debugging
-    # with open(
-    #     pathlib.Path(__file__).parent.parent.parent / "fyi" / "rss_debug.xml",
-    #     "w",
-    #     encoding="utf-8",
-    # ) as f:
-    #     f.write(response.text)
     soup = BeautifulSoup(response.text, "lxml-xml")
     return soup
 
@@ -51,9 +44,6 @@ def parse_rss(
     logging.debug(f"Found {len(items)} items in the RSS feed.")
     movie_ids: list[MovieDbID] = []
     for item in items:
-        # pubDate = pd.Timestamp(item.find("pubDate").text).tz_convert("UTC")
-        # if pubDate < pd.Timestamp(cutoff):
-        #     break
         movie_id_block = item.find("tmdb:movieId")
         if movie_id_block is None:
             logging.warning(f"No movie ID found in item: {str(item)[:100]}")

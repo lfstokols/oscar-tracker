@@ -93,13 +93,6 @@ def add_watchlist_entry(
             )
             session.commit()
         else:
-            # # * Delete any existing entry
-            # session.execute(
-            #     sa.delete(Watchnotice)
-            #     .where(Watchnotice.year == year)
-            #     .where(Watchnotice.user_id == userId)
-            #     .where(Watchnotice.movie_id == movieId)
-            # )
             # * Add new entry
             logging.debug(
                 f"Adding watchlist entry for {userId} in {year} for {movieId} with status {status}"
