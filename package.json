@@ -57,6 +57,7 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"build:prod": "vite build --mode production",
+		"typecheck": "tsc --noEmit",
 		"lint": "npx eslint \"**/*.{ts,tsx}\"",
 		"format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,scss,md}\"",
 		"format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css,scss,md}\""
