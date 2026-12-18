@@ -100,78 +100,55 @@ Copy `.env.example` to `.env` and configure:
 - `TMDB_API_KEY`: The Movie DB API key
 - `DATABASE_PATH`: SQLite database location
 
-## Deployment / CD Process
+## Deployment
 
-### Server Architecture
-The production server is a VM accessible via SSH. Directory structure:
+Production is an Oracle Cloud VM (Ubuntu), reachable as `ssh oracle`. It also hosts
+other unrelated sites (`/srv/main-entrypoint`, `/srv/mypage`); don't touch those.
+
+### Server layout
 ```
-$REMOTE_ROOT/
-├── .env                    # Shared environment config (symlinked into releases)
-├── current -> releases/... # Symlink to active release (serves traffic)
-├── beta -> releases/...    # Symlink to staged release (optional)
-├── releases/
-│   └── YYYY-MM-DD_HH-MM-SS/  # Timestamped release directories
-│       ├── backend/          # Python backend code
-│       ├── dist/             # Built frontend assets
-│       ├── requirements.txt  # Python dependencies (legacy)
-│       ├── .env -> ../../.env
-│       └── var -> ../../var
-├── var/                    # Persistent data (survives releases)
-│   ├── database/db.sqlite  # SQLite database
-│   └── logs/               # Application logs
-├── venv/                   # Python virtual environment
-└── requirements.txt -> current/requirements.txt  # Legacy symlink
+/srv/oscar-tracker/                 # LIVE  -> systemd `oscar-tracker`, uvicorn on 127.0.0.1:3535
+├── .env                            # shared prod config (symlinked into each release)
+├── asgi.py                         # uvicorn entry point (sets ROOT_DIR=/srv/oscar-tracker/current)
+├── current -> releases/<ts>        # active release
+├── venv -> venv-blue|venv-green    # blue/green venvs (Python 3.12), swapped on each live deploy
+├── releases/<YYYY-MM-DD_HH-MM-SS>/ # dist/ backend/ alembic/ alembic.ini pyproject.toml poetry.lock
+│                                   #   + symlinks .env, var, asgi.py -> shared copies
+└── var/                            # persistent: database/db.sqlite, backups/, logs/
+
+/srv/oscar-tracker-beta/            # BETA  -> systemd `oscar-tracker-beta`, uvicorn on 127.0.0.1:3636
+├── .env, asgi.py, venv/            # its own copies
+├── backend, dist, alembic, ...     # symlinks into /srv/oscar-tracker/releases/<ts>/
+└── var/                            # SEPARATE beta database
 ```
+nginx proxies `oscartracker.stokols.xyz` and `beta.oscartracker.stokols.xyz` to those ports.
+Services run as `www-data` with `UMask=0007`.
 
-### Current Upload Process (`upload.to.server.sh`)
-Run manually from local machine. Steps:
-1. Build frontend (`npm run build:prod`) - prompts with 4s timeout, defaults to rebuild
-2. Create timestamped directory on server in `$REMOTE_RELEASES`
-3. SCP `dist/`, `backend/`, and `requirements.txt` to new release dir
-4. Set file permissions (750 for dirs, 640 for dist files, 750 for backend)
-5. Prompt to update symlinks (`--full` flag updates `current`, otherwise updates `beta`)
-6. Create symlinks to shared `.env` and `var/` in release dir
-7. Restart systemd service (currently gunicorn)
+### Deploy script: `scripts/upload.to.server.sh`
+One script used both locally and by CI. Flow:
+- `--deploy-beta`: checks the tree is clean, runs `alembic upgrade head` + `alembic check`
+  locally, `npm run build:prod`, rsyncs a new timestamped release, re-points beta's
+  symlinks, `poetry sync` into beta's venv, backs up beta's DB, migrates, restarts.
+- `--promote-beta`: takes the release beta is running and makes it live: installs deps
+  into the inactive blue/green venv, stops live, backs up the prod DB and migrates (from
+  the new release dir), swaps `current` + `venv`, starts live. A failed migration restores
+  the backup and restarts the old version.
+- `-y` skips the confirmation prompt; `--name <ts>` targets an existing release.
 
-### Configuration
-Deployment config stored in `~/deploy.config.sh` (outside repo). Exports:
-- `MY_SSH`: SSH connection profile
-- `REMOTE_ROOT`: Base deployment directory
-- `REMOTE_CURRENT`: Path to `current` symlink
-- `REMOTE_BETA`: Path to `beta` symlink
-- `REMOTE_RELEASES`: Path to `releases/` directory
-- `MY_USER`: Server user account
-- `DAEMON_GROUP`: Group for service permissions
-- `SERVICE_NAME`: Systemd service name
+Config: sourced from `~/deploy.config.sh` locally (`MY_SSH`, `REMOTE_ROOT`, `REMOTE_CURRENT`,
+`REMOTE_BETA`, `REMOTE_RELEASES`, `MY_USER`, `DAEMON_GROUP`, `SERVICE_NAME`,
+`BETA_SERVICE_NAME`, `POETRY`). In CI (`$CI` set, no config file) the same variables come
+from the environment.
 
-### Migration Status (In Progress)
-**Dependencies:**
-- LOCAL: Migrating from `requirements.txt` to Poetry (`pyproject.toml`)
-- SERVER: Still uses `requirements.txt` and root-level venv
-- `pyproject.toml` now includes FastAPI, uvicorn, alembic; `requirements.txt` still has Flask deps
+### CI/CD: `.github/workflows/deploy.yml`
+- Push to `main` → deploy to beta (GitHub environment `beta`).
+- Manual run "promote-beta-to-live" → promote (environment `production`, requires approval).
+- Connects as the limited `oscar-deploy` user. Secrets per environment: `DEPLOY_SSH_KEY`,
+  `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`.
+- One-time server setup for that user: `scripts/server/setup-deploy-user.sh` (needs sudo).
+  `oscar-deploy` owns the app dirs, shares group `oscar-tracker` with `www-data`, and may
+  only `sudo systemctl start|stop|restart oscar-tracker[-beta]`.
 
-**Server Framework:**
-- LOCAL: Now FastAPI + uvicorn (ASGI) in `backend/devserver.py`
-- SERVER: Still runs gunicorn (WSGI) - systemd service references gunicorn
-- Upload script still says "Restarting gunicorn..."
-
-**Database Migrations:**
-- Alembic configured with `alembic/` directory
-- Initial migration exists: `alembic/versions/b085abab72bc_initial_migration.py`
-- DB path: `sqlite:///./var/database/db.sqlite` (relative to project root)
-- Server has existing database that predates migrations - initial migration may need special handling
-
-### Planned Modernization Steps
-These may be tackled across multiple sessions:
-1. **GitHub Actions**: Move from manual `upload.to.server.sh` to automated CI/CD
-2. **Poetry on Server**: Replace venv + requirements.txt with poetry-managed deps
-3. **Uvicorn on Server**: Update systemd service from gunicorn to uvicorn
-4. **Alembic Integration**: Run initial migration on server, integrate migrations into deploy
-5. **Remove Flask Deps**: Clean up requirements.txt references once fully on FastAPI
-
-### Notes for Future Sessions
-- The upload script uses WSL (`cmd.exe /c npm run build:prod`) - adjust for GitHub Actions
-- Requirements installation step (step 4) is commented out in current script
-- `REMOTE_BETA` allows staged deployments before going live to `REMOTE_CURRENT`
-- Each release is self-contained except for shared `.env` and `var/` symlinks
-- Server state will change incrementally - check actual server state when debugging
+### Remaining cleanup
+- `requirements.txt` is legacy (Flask/gunicorn); Poetry is the source of truth everywhere.
+- Old releases are never pruned (~25 in `releases/`).

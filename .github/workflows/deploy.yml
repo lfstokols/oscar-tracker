@@ -1,0 +1,116 @@
+# Deploys Oscar Tracker to the Oracle VM by running scripts/upload.to.server.sh.
+#
+#   push to main            -> build, upload a new release, deploy it to BETA
+#   manual "promote"        -> point LIVE at whatever beta is running
+#                              (gated by the `production` environment's approval)
+#
+# Server-side one-time setup: scripts/server/setup-deploy-user.sh
+#
+# Required GitHub configuration (Settings -> Environments), on BOTH `beta` and
+# `production`, each restricted to the `main` branch:
+#   secrets.DEPLOY_SSH_KEY      private key for oscar-deploy@server
+#   secrets.DEPLOY_KNOWN_HOSTS  output of `ssh-keyscan -t ed25519 <host>`
+#   secrets.DEPLOY_HOST         server hostname or IP
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options:
+          - deploy-beta
+          - promote-beta-to-live
+        default: deploy-beta
+
+# Never run two deploys at once; queue instead of cancelling a half-done deploy.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Non-secret server layout, consumed by upload.to.server.sh in place of
+# ~/deploy.config.sh. MY_SSH is set per-step because it includes the host.
+env:
+  REMOTE_ROOT: /srv/oscar-tracker
+  REMOTE_CURRENT: /srv/oscar-tracker/current
+  REMOTE_BETA: /srv/oscar-tracker-beta
+  REMOTE_RELEASES: /srv/oscar-tracker/releases
+  MY_USER: oscar-deploy
+  DAEMON_GROUP: oscar-tracker
+  SERVICE_NAME: oscar-tracker
+  BETA_SERVICE_NAME: oscar-tracker-beta
+  POETRY: /home/oscar-deploy/.local/bin/poetry
+
+jobs:
+  deploy-beta:
+    if: github.event_name == 'push' || inputs.action == 'deploy-beta'
+    runs-on: ubuntu-24.04
+    environment: beta
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        run: pipx install poetry==2.2.1
+
+      # poetry.toml sets in-project venvs, so this creates .venv/, which the
+      # deploy script uses for its `alembic upgrade head` + `alembic check`.
+      - name: Install Python dependencies
+        run: poetry install --no-root
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload release and deploy to beta
+        env:
+          MY_SSH: oscar-deploy@${{ secrets.DEPLOY_HOST }}
+        run: scripts/upload.to.server.sh --deploy-beta -y
+
+  promote-to-live:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'promote-beta-to-live'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # No build here: promotion reuses the release beta is already running.
+      - name: Promote beta release to live
+        env:
+          MY_SSH: oscar-deploy@${{ secrets.DEPLOY_HOST }}
+        run: scripts/upload.to.server.sh --promote-beta -y

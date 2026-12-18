@@ -2,16 +2,18 @@
 #set -eux # exit on error or undefined variable, print commands before execution
 set -eu
 
-# Always run in project root
-REPO_ROOT=$(dirname "$0")/..
+# Always run in project root (absolute, so it stays valid after the cd)
+REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO_ROOT"
 
 #* 0. Get configuration
-CONFIG_FILE="$HOME/deploy.config.sh"
+# Locally: sourced from ~/deploy.config.sh.
+# In CI: there is no config file; the same variables come from the environment.
+CONFIG_FILE="${DEPLOY_CONFIG_FILE:-$HOME/deploy.config.sh}"
 if [ -f "$CONFIG_FILE" ]; then
     . "$CONFIG_FILE"
-else
-    echo "Can't find config.local.sh. I need an SSH profile to run." >&2
+elif [[ -z "${CI:-}" ]]; then
+    echo "Can't find $CONFIG_FILE. I need an SSH profile to run." >&2
     exit 1
 fi
 
@@ -80,16 +82,16 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-declare -r MY_SSH="$MY_SSH"
-declare -r REMOTE_ROOT="$REMOTE_ROOT"
-declare -r REMOTE_CURRENT="$REMOTE_CURRENT"
-declare -r REMOTE_BETA="$REMOTE_BETA"
-declare -r REMOTE_RELEASES="$REMOTE_RELEASES"
-declare -r MY_USER="$MY_USER"
-declare -r DAEMON_GROUP="$DAEMON_GROUP"
-declare -r SERVICE_NAME="$SERVICE_NAME"
-declare -r BETA_SERVICE_NAME="$BETA_SERVICE_NAME"
-declare -r POETRY="$POETRY"
+declare -r MY_SSH="${MY_SSH:?MY_SSH is not set}"
+declare -r REMOTE_ROOT="${REMOTE_ROOT:?REMOTE_ROOT is not set}"
+declare -r REMOTE_CURRENT="${REMOTE_CURRENT:?REMOTE_CURRENT is not set}"
+declare -r REMOTE_BETA="${REMOTE_BETA:?REMOTE_BETA is not set}"
+declare -r REMOTE_RELEASES="${REMOTE_RELEASES:?REMOTE_RELEASES is not set}"
+declare -r MY_USER="${MY_USER:?MY_USER is not set}"
+declare -r DAEMON_GROUP="${DAEMON_GROUP:?DAEMON_GROUP is not set}"
+declare -r SERVICE_NAME="${SERVICE_NAME:?SERVICE_NAME is not set}"
+declare -r BETA_SERVICE_NAME="${BETA_SERVICE_NAME:?BETA_SERVICE_NAME is not set}"
+declare -r POETRY="${POETRY:?POETRY is not set}"
 ALEMBIC="$REPO_ROOT/.venv/bin/alembic"
 
 
@@ -374,8 +376,11 @@ if "$do_install"; then
         new_venv=$(install_green_venv)
         stop_service "$mode"
         # Note: migrations use the newly installed venv ($REMOTE_ROOT/$new_venv)
+        # Run from the NEW release dir: alembic reads alembic.ini + migration scripts
+        # from its cwd, and $REMOTE_CURRENT still points at the OLD release here.
+        # The release's var/ symlink points at the shared prod database.
         # Pass service name for rollback - if migration fails, restart service before exiting
-        run_migrations "$REMOTE_CURRENT" "$REMOTE_ROOT/$new_venv" "$service_name"
+        run_migrations "$remote_version_dir" "$REMOTE_ROOT/$new_venv" "$service_name"
         update_production_symlinks
         start_service "$mode"
     else
