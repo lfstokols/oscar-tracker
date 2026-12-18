@@ -17,3 +17,5 @@ fyi/big
 
 # For keeping empty directories git-tracked
 !.gitkeep
+# Claude Code worktrees
+.claude/worktrees/
