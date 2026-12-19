@@ -4,6 +4,7 @@ import {
   Grid3x3,
   Home,
   Hub,
+  Info,
   Leaderboard,
 } from '@mui/icons-material';
 import {
@@ -18,6 +19,7 @@ import {
 } from '@mui/material';
 import {Location, useLocation, useNavigate} from 'react-router-dom';
 import {
+  ABOUT_URL,
   BY_CATEGORY_URL,
   BY_USER_URL,
   FEATURE_REQUEST_URL,
@@ -31,7 +33,7 @@ import {useOscarAppContext} from '../providers/AppContext';
 import {AppTabType} from '../types/Enums';
 export const DRAWER_WIDTH = 256;
 
-function mapLocationToAppTab(location: Location) {
+function mapLocationToAppTab(location: Location): AppTabType | null {
   switch (location.pathname.split('/')[1]) {
     case MOVIES_URL:
       return AppTabType.movies;
@@ -41,6 +43,8 @@ function mapLocationToAppTab(location: Location) {
       return AppTabType.byUser;
     case BY_CATEGORY_URL:
       return AppTabType.byCategory;
+    case ABOUT_URL:
+      return null;
     default:
       return AppTabType.movies;
   }
@@ -175,6 +179,21 @@ export default function AppNavDrawer({
               <BugReport />
             </ListItemIcon>
             <ListItemText primary="Report a Bug" />
+          </ListItemButton>
+        </ListItem>
+        <ListItem key="about" disablePadding>
+          <ListItemButton
+            onClick={() => {
+              void navigate(`/${ABOUT_URL}`);
+              if (!isDrawerPersistent) {
+                onClose();
+              }
+            }}
+            selected={location.pathname.split('/')[1] === ABOUT_URL}>
+            <ListItemIcon>
+              <Info />
+            </ListItemIcon>
+            <ListItemText primary="Privacy, Terms & Credits" />
           </ListItemButton>
         </ListItem>
       </List>

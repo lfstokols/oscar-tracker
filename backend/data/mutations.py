@@ -8,6 +8,7 @@ import sqlalchemy as sa
 
 from backend.data.db_connections import Session
 from backend.data.db_schema import (
+    LoginCode,
     Movie,
     Nomination,
     User,
@@ -64,8 +65,18 @@ def set_preferences(userId: UserID, preferences: api_Preferences) -> None:
 
 
 def delete_user(userId: UserID):
+    """Delete a user and everything tied to them: watch status, history, login codes.
+
+    SQLite doesn't enforce foreign keys here, so nothing cascades on its own.
+    """
     with Session() as session:
+        email = session.execute(
+            sa.select(User.email).where(User.user_id == userId)
+        ).scalar()
+        _ = session.execute(sa.delete(Watchnotice).where(Watchnotice.user_id == userId))
         _ = session.execute(sa.delete(WatchEvent).where(WatchEvent.user_id == userId))
+        if email:
+            _ = session.execute(sa.delete(LoginCode).where(LoginCode.email == email))
         _ = session.execute(sa.delete(User).where(User.user_id == userId))
         session.commit()
 
