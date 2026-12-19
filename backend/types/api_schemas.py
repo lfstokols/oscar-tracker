@@ -101,7 +101,8 @@ class api_MyUserData(api_User):
 
 class api_UpdateUserRequest(BaseModel):
     """Partial update of the active user's own data. Omitted fields are untouched;
-    `letterboxd` and `email` may be sent as null to clear them."""
+    `letterboxd` may be sent as null to clear it. Email isn't here: it's what you
+    log in with, so changing it would need its own verification step."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -109,7 +110,6 @@ class api_UpdateUserRequest(BaseModel):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     ] = None
     letterboxd: Optional[str] = None
-    email: Optional[EmailStr] = None
 
     @model_validator(mode="after")
     def _username_not_null(self) -> "api_UpdateUserRequest":

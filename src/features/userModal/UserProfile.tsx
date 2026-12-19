@@ -22,7 +22,6 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import * as React from 'react';
-import {z} from 'zod';
 import DefaultCatcher from '../../components/LoadScreen';
 import UserAvatar from '../../components/userAvatar';
 import {myUserDataOptions, userOptions} from '../../hooks/dataOptions';
@@ -48,7 +47,8 @@ type Props = {
 
 export default function UserProfile({closer}: Props) {
   const isMobile = useIsMobile();
-  const {setActiveUserId, activeUserId, activeUsername} = useOscarAppContext();
+  const {setActiveUser, logout, activeUserId, activeUsername} =
+    useOscarAppContext();
   if (!activeUserId || !activeUsername) {
     throw new Error(
       `Opened full user profile, even though activeUserId or activeUsername is null.
@@ -65,17 +65,21 @@ export default function UserProfile({closer}: Props) {
         UserListSchema.parse,
         queryClient,
       );
-      setActiveUserId(null);
+      //* The server logs you out when it deletes the account.
+      setActiveUser(null);
     },
     onError: onMutateError('Failed to delete account', notifications),
   });
   const handleLogout = () => {
-    notifications.show({
-      type: 'success',
-      message: 'Logged out',
-    });
-    setActiveUserId(null);
-    closer();
+    logout()
+      .then(() => {
+        notifications.show({type: 'success', message: 'Logged out'});
+        closer();
+      })
+      .catch((error: unknown) => {
+        errorToConsole(error);
+        notifications.show({type: 'error', message: "Couldn't log out"});
+      });
   };
   const [deleteDialogIsOpen, setDeleteDialogIsOpen] = React.useState(false);
   const handleCloseDeleteDialog = () => {
@@ -236,31 +240,23 @@ function UsernameField() {
   );
 }
 
+// * Email is what you log in with, so it isn't editable here: changing it would
+// * need its own verification step.
 function EmailField() {
   const {activeUserId} = useOscarAppContext();
   if (activeUserId === null)
     throw new Error('Loading email field with no active user. How?');
   const {data} = useSuspenseQuery(myUserDataOptions(activeUserId));
-  const mutation = useUpdateUserMutation('Failed to update email.');
   return (
-    <UserDataField
-      editableComponent={EditableTextField}
-      editableComponentProps={{
-        label: 'Email',
-        initialValue: data.email ?? '',
-        inputType: 'email',
-        validate: (value: string) =>
-          value === '' || z.string().email().safeParse(value).success
-            ? null
-            : 'Not a valid email address',
-        // * An empty box clears the email
-        onSubmit: (value: string) =>
-          mutation.mutate({email: value === '' ? null : value}),
-        caption: 'Leave blank to remove your email.',
-      }}
-      label="Email"
-      localValue={mutation.isPending ? mutation.variables.email : data.email}
-      remoteValue={data.email}
-    />
+    <Stack alignItems="fill" direction="row">
+      <Typography
+        sx={{width: '250px', position: 'relative', bottom: '6px'}}
+        variant="h6">
+        Email:
+      </Typography>
+      <Typography sx={{width: '200px'}} variant="body1">
+        {data.email ?? 'Not Set'}
+      </Typography>
+    </Stack>
   );
 }

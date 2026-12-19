@@ -90,12 +90,17 @@ The Vite dev server proxies `/api/*` requests to the backend.
 ### State Management
 - **Server state**: TanStack Query (React Query) for API data
 - **App state**: React Context (user session, preferences, year selection)
-- **User session**: Cookie-based (`activeUserId` cookie)
+- **Login**: email + 6-digit emailed code (`backend/auth/`, `src/features/login/`). Who is
+  logged in lives in Starlette's signed session cookie; routes get it via `ActiveUserID` /
+  `require_user` / `require_admin`. The JS-set `activeUserId`/`activeUsername` cookies are only a
+  display hint the server ignores. Without `RESEND_API_KEY`, codes are printed to the backend log.
+  Admins = `ADMIN_EMAILS`; `/admin` and `/api/admin/*` require it.
 - **Preferences**: localStorage
 
 ### API Structure
 Base URL: `/api`
-- `GET/POST/PUT/DELETE /api/users` - User management
+- `POST /api/auth/request|verify|signup|logout`, `GET /api/auth/me` - Login by emailed code
+- `GET/PUT/DELETE /api/users` - User management (`POST` is admin-only)
 - `GET /api/nominations` - Oscar nominations
 - `GET /api/movies` - Movie listings
 - `GET /api/categories` - Award categories
@@ -122,6 +127,9 @@ Copy `.env.example` to `.env` and configure:
 - `VITE_PORT`: Frontend dev port (default 8000)
 - `TMDB_API_KEY`: The Movie DB API key
 - `DATABASE_PATH`: SQLite database location
+- `FLASK_SECRET_KEY`: signs the session cookie; must be a real random value in prod
+- `RESEND_API_KEY`, `EMAIL_FROM`, `APP_BASE_URL`: login emails (see `.env.example`)
+- `ADMIN_EMAILS`: comma-separated admin emails
 
 ## Deployment
 
@@ -178,4 +186,6 @@ Prettier check, Vite build, Ruff lint + format check, Pyright, and `alembic upgr
   only `sudo systemctl start|stop|restart oscar-tracker[-beta]`.
 
 ### Remaining cleanup
+- Returning pre-email-login users: `scripts/merge_user.py OLD_ID NEW_ID` moves an old
+  account's watch history onto their new one (dry run unless `--apply`).
 - Old releases are never pruned (~25 in `releases/`).

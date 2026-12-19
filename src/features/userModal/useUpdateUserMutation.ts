@@ -15,7 +15,7 @@ export type UpdateUserMutation = ReturnType<typeof useUpdateUserMutation>;
 export default function useUpdateUserMutation(errorMessage: string) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
-  const {activeUserId, setActiveUserId} = useOscarAppContext();
+  const {activeUserId, setActiveUser} = useOscarAppContext();
   if (activeUserId === null)
     throw new Error('Tried to update user data with no active user.');
 
@@ -28,10 +28,15 @@ export default function useUpdateUserMutation(errorMessage: string) {
         queryClient,
       )(response);
       if (variables.username !== undefined) {
-        // * The displayed username lives in the user list (and a cookie synced from it),
-        // * so refresh the list, then re-sync the active user to pick up the new name.
+        // * The header shows the active user's name, so update it (and its hint
+        // * cookie), and refresh the user list so other views pick up the new name.
+        const updated = queryClient.getQueryData(
+          myUserDataOptions(activeUserId).queryKey,
+        );
+        if (updated) {
+          setActiveUser({id: activeUserId, username: updated.username});
+        }
         await queryClient.refetchQueries({queryKey: userOptions().queryKey});
-        setActiveUserId(activeUserId);
       }
     },
     onError: onMutateError(errorMessage, notifications),

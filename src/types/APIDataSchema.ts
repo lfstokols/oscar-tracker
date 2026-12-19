@@ -118,6 +118,19 @@ export const MyUserDataSchema = UserSchema.extend({
   propic: z.string().url().nullable(),
 });
 
+// * Login (/api/auth)
+export const AuthMeSchema = z.object({
+  user: UserSchema.nullable(),
+  isAdmin: z.boolean(),
+});
+export type AuthUser = z.infer<typeof UserSchema>;
+
+export const AuthResultSchema = z.object({
+  status: z.enum(['logged_in', 'needs_username']),
+  user: UserSchema.nullable().optional(),
+});
+export type AuthResult = z.infer<typeof AuthResultSchema>;
+
 export const UserStatsSchema = z.object({
   id: UserIdSchema,
   numSeenFeature: z.number().nullable().default(0),

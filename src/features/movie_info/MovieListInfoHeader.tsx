@@ -1,8 +1,8 @@
 import {Stack, Typography} from '@mui/material';
 import * as React from 'react';
-import useActiveUserState from '../../hooks/useActiveUserState';
 import {WatchStatus} from '../../types/Enums';
 import useMovieCount from '../../utils/useMovieCount';
+import {useOscarAppContext} from '../../providers/AppContext';
 
 function Text({text}: {text: string}): React.ReactElement {
   return (
@@ -23,10 +23,10 @@ export default function MovieListInfoHeader({
   movies,
   watchlist,
 }: Props): React.ReactElement {
-  const activeUserState = useActiveUserState();
+  const {activeUserId} = useOscarAppContext();
   const getMovieCount = useMovieCount();
 
-  if (activeUserState[0] == null) {
+  if (activeUserId == null) {
     return <Text text={`${getMovieCount(movies)} movies`} />;
   }
 

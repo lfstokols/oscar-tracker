@@ -37,6 +37,7 @@ export enum Endpoints {
   letterboxdSearch = 'forward/letterboxd/search',
   nextKeyDate = 'next_key_date',
   moviedbForward = 'forward/moviedb',
+  authMe = 'auth/me',
 }
 
 export enum Grouping {

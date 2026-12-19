@@ -12,7 +12,8 @@ type Props = {
 export default function AppContextProvider({
   children,
 }: Props): React.ReactElement {
-  const [activeUserId, activeUsername, setActiveUserId] = useActiveUserState();
+  const {activeUserId, activeUsername, isAdmin, setActiveUser, logout} =
+    useActiveUserState();
   const [preferences, setPreferences] = usePreferencesState();
   const [year, setYear] = useYearState();
 
@@ -20,7 +21,9 @@ export default function AppContextProvider({
     return {
       activeUserId,
       activeUsername,
-      setActiveUserId, //* This one sets the username and cookies too
+      isAdmin,
+      setActiveUser,
+      logout,
       preferences,
       setPreferences, //* This one updates the localStorage too
       year,
@@ -29,7 +32,9 @@ export default function AppContextProvider({
   }, [
     activeUserId,
     activeUsername,
-    setActiveUserId,
+    isAdmin,
+    setActiveUser,
+    logout,
     setPreferences,
     setYear,
     preferences,

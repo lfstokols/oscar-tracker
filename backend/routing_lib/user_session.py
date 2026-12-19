@@ -6,9 +6,9 @@ from typing import override
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from backend.auth.session import get_session_user_id
 from backend.scheduled_tasks.check_rss import update_user_watchlist
 from backend.types.api_schemas import UserID
-from backend.types.api_validators import validate_user_id
 
 
 class UserSession:
@@ -52,38 +52,34 @@ class UserSession:
 
 
 class _SessionArgs(Enum):
-    user_id = "user_id"
+    # Which user the activity timestamps below belong to. This is bookkeeping,
+    # not identity: who is logged in lives in backend.auth.session.
+    user_id = "activity_user_id"
     last_activity = "last_activity"
     new_user_additions = "new_user_additions"
 
 
 class SessionMiddleware(BaseHTTPMiddleware):
+    """Refreshes the logged-in user's Letterboxd watchlist after inactivity."""
+
     @override
     async def dispatch(self, request: Request, call_next):
-        if not hasattr(request, "session"):
+        if "session" not in request.scope:
             logging.error(
                 "Request has no session, I think the order of middlewares is wrong."
             )
             return await call_next(request)
+        user_id = get_session_user_id(request)
+        if user_id is None:
+            return await call_next(request)
         session = UserSession(request)
-        # Check if the user is logged in
-        login = request.cookies.get("activeUserId")
-        if login is None or login == "":
-            # If they aren't logged in, not part of any session, nothing to do
-            return await call_next(request)
-        # Is the user logged into a *valid* session?
-        id, code = validate_user_id(login)
-        if code != 0:
-            logging.error(f"Invalid user id {login} found in cookie.")
-            session.end()
-            request.state.should_delete_cookie = True
-            return await call_next(request)
-        # Is this the same login data from the last request?
-        if session.id_matches_session(id):
+        if session.id_matches_session(user_id):
             session.log_activity()
         else:
-            session.start_new(id)
-        # Is it time to update the user's watchlist?
+            session.start_new(user_id)
+        # NOTE: activity was just logged, so this is never true and the refresh
+        # never runs from here. Kept as it was; fixing it would add a Letterboxd
+        # request to page loads.
         if session.is_time_to_update():
-            _ = await update_user_watchlist(id)
+            _ = await update_user_watchlist(user_id)
         return await call_next(request)

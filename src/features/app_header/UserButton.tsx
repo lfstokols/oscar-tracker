@@ -4,15 +4,16 @@ import {useCallback, useState} from 'react';
 import UserAvatar from '../../components/userAvatar';
 import {useIsMobile} from '../../hooks/useIsMobile';
 import {useOscarAppContext} from '../../providers/AppContext';
+import {getMagicLink} from '../login/magicLink';
 import ProfileScreen from '../userModal/ProfileScreen';
-import LoginMenu from './LoginMenu';
 
 export default function UserButton(): React.ReactElement {
   // hooks
   const {activeUserId, activeUsername} = useOscarAppContext();
   const isLoggedIn = activeUserId !== null;
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  //* Arriving from a login email's link opens the login dialog with the code filled in.
+  const [magicLink] = useState(() => (isLoggedIn ? null : getMagicLink()));
+  const [isProfileOpen, setIsProfileOpen] = useState(magicLink !== null);
   const isMobile = useIsMobile();
 
   const closeProfile = useCallback(() => {
@@ -21,21 +22,17 @@ export default function UserButton(): React.ReactElement {
   const openProfile = useCallback(() => {
     setIsProfileOpen(true);
   }, []);
-  const handleDropdown = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
   if (!isLoggedIn) {
     return (
       <>
-        <Button onClick={handleDropdown} sx={{mr: 1}} variant="contained">
+        <Button onClick={openProfile} sx={{mr: 1}} variant="contained">
           Login
         </Button>
-        <LoginMenu
-          anchorEl={anchorEl}
-          setAnchorEl={setAnchorEl}
-          signupOpener={openProfile}
+        <ProfileScreen
+          closeModal={closeProfile}
+          magicLink={magicLink}
+          open={isProfileOpen}
         />
-        <ProfileScreen closeModal={closeProfile} open={isProfileOpen} />
       </>
     );
   } else {

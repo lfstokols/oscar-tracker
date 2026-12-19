@@ -23,6 +23,10 @@ class Base(DeclarativeBase):
     pass
 
 
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
 def init_db():
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
@@ -160,7 +164,9 @@ class Email_SQL(sa.TypeDecorator[EmailStr]):
 
     @override
     def process_bind_param(self, value, dialect):
-        return str(value) if value else None
+        # Emails are stored lowercased so the unique index and login lookups
+        # treat Foo@x.com and foo@x.com as the same address.
+        return normalize_email(str(value)) if value else None
 
     @override
     def process_result_value(self, value, dialect):
@@ -198,6 +204,9 @@ class User(Base):
     watchnotices = orm.relationship("Watchnotice", back_populates="user", viewonly=True)
 
     movies = orm.relationship("Movie", secondary="watchlist", viewonly=True)
+
+    # One account per email, since the email is how you log in.
+    __table_args__ = (Index("idx_users_email", "email", unique=True),)
 
 
 class Movie(Base):
@@ -412,3 +421,20 @@ class KeyDates(Base):
 
     # Add index on timestamp column
     __table_args__ = (Index("idx_key_dates_timestamp", "timestamp"),)
+
+
+class LoginCode(Base):
+    """A one-time code emailed to someone so they can log in."""
+
+    __tablename__ = "login_codes"
+    login_code_id: Mapped[int] = mapped_column(
+        sa.Integer, primary_key=True, autoincrement=True
+    )
+    email: Mapped[str] = mapped_column(sa.String, nullable=False)
+    code_hash: Mapped[str] = mapped_column(sa.String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False)
+    attempts: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    used_at: Mapped[datetime | None] = mapped_column(sa.DateTime, nullable=True)
+
+    __table_args__ = (Index("idx_login_codes_email", "email"),)

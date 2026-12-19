@@ -107,7 +107,32 @@ try:
     LOG_ENDPOINT = get_str_env_var(
         "LOG_ENDPOINT", optional=True, default="http://example.com"
     )
+    # * Login by emailed code
+    # Without an API key, login codes are written to the log instead of emailed.
+    RESEND_API_KEY = get_str_env_var("RESEND_API_KEY", optional=True, default="")
+    EMAIL_FROM = get_str_env_var(
+        "EMAIL_FROM",
+        optional=True,
+        default="Oscar Tracker <login@mail.stokols.xyz>",
+    )
+    # Public URL of the site, used for the link in login emails. Falls back to
+    # the URL the request came in on.
+    APP_BASE_URL = get_str_env_var("APP_BASE_URL", optional=True, default="")
+    ADMIN_EMAILS = frozenset(
+        email.strip().lower()
+        for email in get_str_env_var("ADMIN_EMAILS", optional=True).split(",")
+        if email.strip()
+    )
+    SESSION_COOKIE_SECURE = get_bool_env_var(
+        "SESSION_COOKIE_SECURE", optional=True, default=not RUN_DEBUG
+    )
 except Exception as e:
     raise ValueError(
         f"A variable from the .env file is missing or improperly formatted: {e}"
     )
+
+_DEFAULT_SECRET_KEY = "67427564674275646742756467427564"
+if FLASK_SECRET_KEY in (_DEFAULT_SECRET_KEY, "change-me") and not RUN_DEBUG:
+    # The session cookie is what proves who is logged in, so a guessable key
+    # would let anyone forge a login.
+    raise ValueError("FLASK_SECRET_KEY must be set to a random value in production")
