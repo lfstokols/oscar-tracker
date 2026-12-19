@@ -268,6 +268,27 @@ def _key_date_dict(k: KeyDates) -> dict[str, Any]:
     }
 
 
+def _parse_key_date(value: Any) -> datetime:
+    """A key date's time from ISO text (YYYY-MM-DD or YYYY-MM-DDTHH:MM[:SS]).
+
+    Key dates are stored without a timezone, in the server's local time (US
+    Eastern in prod): that is what `datetime.now()` compares them against. A
+    time given with a UTC offset is converted to local time rather than having
+    its offset dropped.
+    """
+    if not isinstance(value, str):
+        raise HTTPException(status_code=400, detail="date must be a string")
+    try:
+        timestamp = datetime.fromisoformat(value)
+    except ValueError:
+        raise HTTPException(
+            status_code=400, detail="date must look like 2027-03-14T19:00:00"
+        )
+    if timestamp.tzinfo is not None:
+        timestamp = timestamp.astimezone().replace(tzinfo=None)
+    return timestamp
+
+
 def _parse_key_date_kind(value: Any) -> str | None:
     """A KeyDateKind value, or None (sent as null or "") for a plain countdown date."""
     if value is None or value == "":
@@ -296,23 +317,8 @@ async def get_admin_key_dates() -> list[dict[str, Any]]:
 @router.post("/key-dates")
 async def create_admin_key_date(data: dict[str, Any]) -> dict[str, Any]:
     """Create a new key date."""
-    # Expect 'date' (YYYY-MM-DD or ISO) and 'description'
-    date_str = data.get("date")
+    timestamp = _parse_key_date(data.get("date"))
     description = data.get("description", "")
-
-    if not isinstance(date_str, str):
-        raise HTTPException(
-            status_code=400, detail="Date is required and must be a string"
-        )
-
-    try:
-        timestamp = datetime.fromisoformat(date_str)
-    except (ValueError, TypeError):
-        # Fallback for simple date string if fromisoformat is strict or fails
-        try:
-            timestamp = datetime.strptime(date_str, "%Y-%m-%d")
-        except Exception:
-            raise HTTPException(status_code=400, detail="Invalid date format")
 
     with Session() as session:
         new_kd = KeyDates(
@@ -338,15 +344,7 @@ async def update_admin_key_date(
         updates["kind"] = _parse_key_date_kind(data["kind"])
 
     if "date" in data:
-        date_str = data["date"]
-        if isinstance(date_str, str):
-            try:
-                updates["timestamp"] = datetime.fromisoformat(date_str)
-            except (ValueError, TypeError):
-                try:
-                    updates["timestamp"] = datetime.strptime(date_str, "%Y-%m-%d")
-                except Exception:
-                    pass
+        updates["timestamp"] = _parse_key_date(data["date"])
 
     if not updates:
         return {}  # or error
