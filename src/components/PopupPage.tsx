@@ -27,10 +27,15 @@ export function PopupPage({
       ModalProps={{keepMounted: true}} // helps performance on mobile
       PaperProps={{
         sx: {
-          //* Sit below the app header (which has a higher z-index), so the
-          //* drawer's own title row and buttons aren't hidden behind it
-          height: 'calc(100vh - var(--app-header-height, 64px))',
-          top: isMobile ? undefined : 'var(--app-header-height, 64px)',
+          //* Fill the space between the bottom of the app header (which has a
+          //* higher z-index) and the bottom of the screen, so the drawer's own
+          //* title row and buttons are never hidden behind the header. Pinning
+          //* both edges instead of using 100vh matters on phones, where 100vh
+          //* is taller than the visible area while the address bar shows.
+          top: 'var(--app-header-height, 64px)',
+          bottom: 0,
+          height: 'auto',
+          maxHeight: 'none',
           width: isMobile ? '100%' : {xs: '100%', sm: 600, md: 700},
           borderTopLeftRadius: isMobile ? 16 : 0,
           borderTopRightRadius: isMobile ? 16 : 0,
