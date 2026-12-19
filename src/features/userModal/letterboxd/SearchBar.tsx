@@ -46,6 +46,7 @@ export default function LetterboxdSearchBar({setter}: Props): React.ReactNode {
       autoComplete
       filterOptions={x => x}
       filterSelectedOptions
+      fullWidth
       getOptionLabel={option =>
         typeof option === 'string' ? option : option.username
       }
@@ -70,8 +71,10 @@ export default function LetterboxdSearchBar({setter}: Props): React.ReactNode {
       renderInput={params => (
         <TextField
           {...params}
+          autoFocus
           fullWidth
-          label="Enter your Letterboxd username"
+          label="Search Letterboxd usernames"
+          size="small"
         />
       )}
       renderOption={(
@@ -97,7 +100,6 @@ export default function LetterboxdSearchBar({setter}: Props): React.ReactNode {
           </li>
         );
       }}
-      sx={{width: 300}}
       value={value}
     />
   );

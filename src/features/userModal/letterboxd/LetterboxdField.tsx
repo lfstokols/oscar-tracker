@@ -1,18 +1,16 @@
-import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
+import {Button, Link} from '@mui/material';
 import {useSuspenseQuery} from '@tanstack/react-query';
 import * as React from 'react';
 import {myUserDataOptions} from '../../../hooks/dataOptions';
 import {useOscarAppContext} from '../../../providers/AppContext';
-import UserDataField from '../UserDataField';
-import useUpdateUserMutation, {
-  UpdateUserMutation,
-} from '../useUpdateUserMutation';
+import {EmptyValue, FieldRow, InlineEditForm} from '../ProfileRows';
+import useUpdateUserMutation from '../useUpdateUserMutation';
 import LetterboxdSearchBar from './SearchBar';
 
-export default function LetterboxdField() {
+const NOTE =
+  'Other users can see your Letterboxd username. Films you log there are marked seen here.';
+
+export default function LetterboxdField(): React.ReactElement {
   const {activeUserId} = useOscarAppContext();
   if (activeUserId === null)
     throw new Error('Loading Letterboxd field with no active user. How?');
@@ -20,60 +18,64 @@ export default function LetterboxdField() {
     'Failed to update letterboxd username.',
   );
   const {data} = useSuspenseQuery(myUserDataOptions(activeUserId));
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [picked, setPicked] = React.useState<string | null>(null);
 
-  return (
-    <UserDataField
-      editableComponent={EditableLetterboxdField}
-      editableComponentProps={{
-        mutation: mutation,
-      }}
-      label="Letterboxd"
-      localValue={
-        mutation.isPending ? mutation.variables.letterboxd : data.letterboxd
-      }
-      remoteValue={data.letterboxd}
-    />
-  );
-}
+  const current = mutation.isPending
+    ? (mutation.variables.letterboxd ?? null)
+    : data.letterboxd;
 
-function EditableLetterboxdField({
-  activeUserId: _activeUserId,
-  mutation,
-  onCancel,
-}: {
-  activeUserId: UserId;
-  mutation: UpdateUserMutation;
-  onCancel: () => void;
-}): React.ReactNode {
-  const [letterboxdId, setLetterboxdId] = React.useState<string | null>(null);
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    mutation.mutate({letterboxd: letterboxdId});
-    onCancel();
-  };
-
-  return (
-    <Card component="form" onSubmit={handleSubmit} sx={{padding: 2}}>
-      <Stack direction="column" spacing={2}>
-        <LetterboxdSearchBar setter={setLetterboxdId} />
-        <Stack direction="row" spacing={2}>
+  if (!isEditing) {
+    return (
+      <FieldRow
+        action={
           <Button
             onClick={() => {
-              mutation.mutate({letterboxd: letterboxdId});
-              onCancel();
-            }}
-            variant="contained">
-            Submit
+              setPicked(null);
+              setIsEditing(true);
+            }}>
+            {current ? 'Change' : 'Connect'}
           </Button>
-          <Button onClick={onCancel} variant="outlined">
-            Cancel
+        }
+        label="Letterboxd"
+        note={NOTE}
+        value={
+          current ? (
+            <Link
+              href={`https://letterboxd.com/${encodeURIComponent(current)}/`}
+              rel="noopener noreferrer"
+              target="_blank"
+              underline="hover">
+              {current}
+            </Link>
+          ) : (
+            <EmptyValue>Not connected</EmptyValue>
+          )
+        }
+      />
+    );
+  }
+
+  const save = (value: string | null) => {
+    mutation.mutate({letterboxd: value});
+    setIsEditing(false);
+  };
+  return (
+    <InlineEditForm
+      extraAction={
+        data.letterboxd ? (
+          <Button color="error" onClick={() => save(null)}>
+            Disconnect
           </Button>
-        </Stack>
-        <Typography fontStyle="italic" variant="caption">
-          Other users may be able to see your letterboxd username.
-        </Typography>
-      </Stack>
-    </Card>
+        ) : undefined
+      }
+      note={NOTE}
+      onCancel={() => setIsEditing(false)}
+      onSubmit={() => {
+        if (picked !== null) save(picked);
+      }}
+      saveDisabled={picked === null}>
+      <LetterboxdSearchBar setter={setPicked} />
+    </InlineEditForm>
   );
 }
