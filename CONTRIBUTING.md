@@ -46,7 +46,13 @@ and commit it with your change:
 ROOT_DIR=$(pwd) poetry run alembic revision --autogenerate -m "describe the change"
 ROOT_DIR=$(pwd) poetry run alembic upgrade head   # apply it to your local DB
 ```
-CI fails if the models and the migrations don't match.
+`alembic revision` also writes the new revision id to `alembic/HEAD`; commit that too.
+CI fails if the models and the migrations don't match, or if `alembic/HEAD` is stale.
+
+If someone else's migration lands first, you'll get a merge conflict in `alembic/HEAD`.
+Resolve it by pointing your migration's `down_revision` (and its `Revises:` line) at
+the revision in main's `alembic/HEAD`, then run
+`poetry run python scripts/migration_head.py --write`.
 
 ## What happens after merge
 

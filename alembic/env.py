@@ -1,5 +1,6 @@
 from backend.data.db_schema import Base
 import os
+import subprocess
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -7,9 +8,21 @@ from pathlib import Path
 from sqlalchemy import engine_from_config, make_url, pool
 
 from alembic import context
+from alembic.script import write_hooks
 
 os.environ["ROOT_DIR"] = str(Path(__file__).parent.parent)
 sys.path.append(os.environ["ROOT_DIR"])
+
+
+@write_hooks.register("pin_head")
+def pin_head(filename: str, options: dict[str, str]) -> None:
+    """Record a new revision in alembic/HEAD (see scripts/migration_head.py).
+
+    Runs under alembic's own interpreter, so it works however alembic was
+    started (poetry run, an activated venv, or .venv/bin/alembic).
+    """
+    script = Path(os.environ["ROOT_DIR"]) / "scripts" / "migration_head.py"
+    _ = subprocess.run([sys.executable, str(script), "--write"], check=True)
 
 
 # this is the Alembic Config object, which provides

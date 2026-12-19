@@ -52,6 +52,8 @@ poetry run pre-commit run --all-files   # formatting hooks (install: poetry run 
 
 ### Database Migrations
 Alembic is configured for SQLAlchemy migrations. Migration files are in `alembic/versions/`.
+`alembic/HEAD` pins the single head revision; `alembic revision` updates it (hook in `env.py`)
+and CI checks it (`scripts/migration_head.py`), so two PRs adding migrations conflict in git.
 
 ### Development Workflow
 Run both servers simultaneously:
