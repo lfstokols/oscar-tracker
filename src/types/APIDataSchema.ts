@@ -129,7 +129,7 @@ export const PreferencesSchema = z.object({
     .object({legacy: z.array(z.string()).default([])})
     .default({legacy: []}),
   hiddenUsers: z.array(z.string()).default([]),
-}) satisfies z.ZodType<Preferences, z.ZodTypeDef, unknown>;
+}) satisfies z.ZodType<Preferences, unknown>;
 //* null = this account has never saved preferences on the server.
 export const StoredPreferencesSchema = PreferencesSchema.nullable();
 
@@ -180,9 +180,10 @@ export const CategoryCompletionKeySchema = z.union([
 ]);
 export type CategoryCompletionKey = z.infer<typeof CategoryCompletionKeySchema>;
 
-export const CategoryCompletionSchema = z.record(
+//* partialRecord: zod 4's z.record with an enum key demands every key.
+export const CategoryCompletionSchema = z.partialRecord(
   UserIdSchema,
-  z.record(CategoryCompletionKeySchema, HypotheticalityTupleSchema),
+  z.partialRecord(CategoryCompletionKeySchema, HypotheticalityTupleSchema),
 );
 
 export type CategoryCompletionData = z.infer<typeof CategoryCompletionSchema>;
