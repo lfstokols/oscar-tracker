@@ -27,11 +27,19 @@ def register_jobs(scheduler: AsyncIOScheduler) -> None:
     )
 
 
-def check_letterboxd():
+async def check_letterboxd():
     with Session() as session:
-        users = list(session.execute(sa.select(User.user_id)).scalars().all())
+        users = list(
+            session.execute(sa.select(User.user_id).where(User.letterboxd.is_not(None)))
+            .scalars()
+            .all()
+        )
     for user_id in users:
-        had_update = update_user_watchlist(user_id)
+        try:
+            had_update = await update_user_watchlist(user_id)
+        except Exception:
+            logging.exception(f"Letterboxd check failed for user {user_id}")
+            continue
         if had_update:
             logging.info(f"Updated watchlist for user {user_id}")
         else:

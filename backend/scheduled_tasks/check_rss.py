@@ -1,12 +1,11 @@
 import logging
-from datetime import datetime
+import xml.etree.ElementTree as ET
 
 import httpx
-import pandas as pd
-from bs4 import BeautifulSoup
 
 import backend.data.mutations as mu
 import backend.data.queries as qu
+import backend.utils.oscar_season as oscar_season
 from backend.types.api_schemas import MovieID, UserID
 from backend.types.my_types import MovieDbID, WatchStatus
 
@@ -19,7 +18,7 @@ async def update_user_watchlist(user_id: UserID) -> bool:
 
     Returns: True if new movies were found, False otherwise.
     """
-    current_year = datetime.now().year - 1
+    current_year = oscar_season.current_year()
     idlist = await get_movie_list_from_rss(user_id, current_year)
     # * add to watchlist
     for id in idlist:
@@ -30,25 +29,30 @@ async def update_user_watchlist(user_id: UserID) -> bool:
     return False
 
 
-async def fetch_rss(account: str) -> BeautifulSoup:
-    async with httpx.AsyncClient() as client:
+# Namespace of the <tmdb:movieId> element in Letterboxd's feed.
+TMDB_NS = "https://themoviedb.org"
+
+
+async def fetch_rss(account: str) -> ET.Element:
+    """Raises httpx.HTTPError on a failed request or a non-2xx response,
+    ET.ParseError if the body isn't XML."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0)) as client:
         response = await client.get(f"https://letterboxd.com/{account}/rss/")
-    soup = BeautifulSoup(response.text, "lxml-xml")
-    return soup
+    # A Cloudflare challenge or missing account must fail loudly, not parse
+    # as an empty feed.
+    _ = response.raise_for_status()
+    return ET.fromstring(response.content)
 
 
-def parse_rss(
-    soup: BeautifulSoup, cutoff: pd.Timestamp = pd.Timestamp.min
-) -> list[MovieDbID]:
-    items = soup.find_all("item")
+def parse_rss(root: ET.Element) -> list[MovieDbID]:
+    items = root.findall("./channel/item")
     logging.debug(f"Found {len(items)} items in the RSS feed.")
     movie_ids: list[MovieDbID] = []
     for item in items:
-        movie_id_block = item.find("tmdb:movieId")
-        if movie_id_block is None:
-            logging.warning(f"No movie ID found in item: {str(item)[:100]}")
+        # Lists and other non-film entries have no TMDB id.
+        movie_id = item.findtext(f"{{{TMDB_NS}}}movieId")
+        if not movie_id:
             continue
-        movie_id = movie_id_block.text
         movie_ids.append(int(movie_id))
     return movie_ids
 
@@ -65,8 +69,7 @@ async def get_movie_list_from_rss(user_id: UserID, year: int) -> list[MovieID]:
     if account is None:
         return []
     # * fetch the data
-    soup = await fetch_rss(account)
-    mdb_id_list = parse_rss(soup)
+    mdb_id_list = parse_rss(await fetch_rss(account))
     logging.debug(
         f"While checking RSS for {user_id}, found {len(mdb_id_list)} movie IDs listed on the page."
         f"For example: {mdb_id_list[:3]}"

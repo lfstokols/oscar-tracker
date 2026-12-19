@@ -1,4 +1,6 @@
+import asyncio
 import logging
+import time
 from datetime import datetime, timedelta
 from enum import Enum
 from typing import override
@@ -59,6 +61,36 @@ class _SessionArgs(Enum):
     new_user_additions = "new_user_additions"
 
 
+# Refreshes started in this process: guards against the burst of parallel
+# requests a page load sends, which all carry the same stale cookie.
+_refreshing: set[UserID] = set()
+_last_refresh: dict[UserID, float] = {}
+_background_tasks: set[asyncio.Task[None]] = set()
+
+
+def _start_refresh(user_id: UserID) -> None:
+    """Refresh the user's watchlist from Letterboxd without delaying the request."""
+    recent = _last_refresh.get(user_id)
+    min_gap = UserSession.delta_minutes_inactive * 60
+    if user_id in _refreshing or (recent and time.monotonic() - recent < min_gap):
+        return
+    _refreshing.add(user_id)
+    _last_refresh[user_id] = time.monotonic()
+
+    async def run() -> None:
+        try:
+            if await update_user_watchlist(user_id):
+                logging.info(f"Letterboxd refresh found watched movies for {user_id}")
+        except Exception:
+            logging.exception(f"Letterboxd refresh failed for {user_id}")
+        finally:
+            _refreshing.discard(user_id)
+
+    task = asyncio.create_task(run())
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+
+
 class SessionMiddleware(BaseHTTPMiddleware):
     """Refreshes the logged-in user's Letterboxd watchlist after inactivity."""
 
@@ -73,13 +105,13 @@ class SessionMiddleware(BaseHTTPMiddleware):
         if user_id is None:
             return await call_next(request)
         session = UserSession(request)
-        if session.id_matches_session(user_id):
-            session.log_activity()
-        else:
+        # Decide before logging this request's activity, which resets the clock.
+        if not session.id_matches_session(user_id):
+            due = True
             session.start_new(user_id)
-        # NOTE: activity was just logged, so this is never true and the refresh
-        # never runs from here. Kept as it was; fixing it would add a Letterboxd
-        # request to page loads.
-        if session.is_time_to_update():
-            _ = await update_user_watchlist(user_id)
+        else:
+            due = session.is_time_to_update()
+            session.log_activity()
+        if due:
+            _start_refresh(user_id)
         return await call_next(request)
