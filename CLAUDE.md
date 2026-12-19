@@ -62,6 +62,23 @@ Run both servers simultaneously:
 
 The Vite dev server proxies `/api/*` requests to the backend.
 
+### Looking at the running app (screenshots, visual checks)
+```bash
+scripts/dev_up.sh                     # start both servers in the background; prints the URL
+node scripts/screenshot.mjs /home --login carol@example.com   # PNGs in var/screenshots/
+scripts/dev_up.sh --stop              # stop them again
+```
+- `dev_up.sh` works in a worktree too: it gives the worktree its own `.env` on free ports,
+  links the main checkout's `node_modules` and seeds a separate DB, so it never collides with
+  servers running in the main checkout. Logs: `var/logs/dev_up-{backend,frontend}.log`.
+- `screenshot.mjs` defaults to mobile + desktop sizes (`--sizes`, `--full`, `--out`; see
+  its header) and prints any page errors or failed `/api` calls next to each PNG.
+  Read the PNGs to check the result.
+- `--login` logs in as a seeded user (`carol@example.com` or `grace@example.com`) through
+  `scripts/dev_login_code.py`, which mints a code in the local DB (only when `RUN_DEBUG`).
+- Use these rather than the Chrome DevTools MCP browser, which only one session can use at
+  a time, or `google-chrome --headless --screenshot`, which hangs on Vite's dev server.
+
 ## Architecture
 
 ### Backend (backend/)
