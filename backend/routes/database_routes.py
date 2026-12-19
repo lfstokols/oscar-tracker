@@ -234,7 +234,11 @@ async def serve_next_key_date() -> api_NextKeyDate | None:
             break
     if next_date is None:
         return None
-    return api_NextKeyDate(timestamp=next_date, description=next_description)
+    # Key dates are stored as naive server-local time; send the offset so
+    # browsers in other timezones count down to the same moment.
+    return api_NextKeyDate(
+        timestamp=next_date.astimezone(), description=next_description
+    )
 
 
 if __name__ == "__main__":

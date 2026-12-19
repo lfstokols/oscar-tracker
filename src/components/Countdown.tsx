@@ -1,40 +1,70 @@
-// import {useSuspenseQuery} from '@tanstack/react-query';
-import {useEffect, useState} from 'react';
-import {UPCOMING_OSCAR_DATE} from '../config/GlobalConstants';
-// import {nextKeyDateOptions} from '../hooks/dataOptions';
+import {useQuery, useQueryClient} from '@tanstack/react-query';
+import {useEffect, useRef, useState} from 'react';
+import {nextKeyDateOptions} from '../hooks/dataOptions';
 
-export default function Countdown(): React.ReactElement {
-  const [now, setNow] = useState(new Date());
-  // const nextKeyDate = useSuspenseQuery(nextKeyDateOptions()).data;
-  // const oscarDate = nextKeyDate?.timestamp;
-  const oscarDate = UPCOMING_OSCAR_DATE;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
-  const timeDelta = Math.floor(Date.now() - now.getTime());
+// Counts down to the next key date set in /admin (nominations, ceremony, or
+// a countdown-only date), labelled with its description.
+export default function Countdown(): React.ReactElement | null {
+  const queryClient = useQueryClient();
+  const {
+    data: nextKeyDate,
+    isPending,
+    isError,
+  } = useQuery(nextKeyDateOptions());
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(new Date());
-    }, 1000);
+    const interval = setInterval(() => setNow(Date.now()), SECOND);
     return () => clearInterval(interval);
-  }, [timeDelta]);
+  }, []);
 
-  // if (!oscarDate) {
-  //   return TillNextYearMessage();
-  // }
+  const then = nextKeyDate?.timestamp.getTime();
+  const hasPassed = then !== undefined && then <= now;
 
-  const upcomingKeyDate = oscarDate.getTime();
-  return <Clock now={Date.now()} then={upcomingKeyDate} />;
+  // When a date passes, ask for the next one (e.g. nominations -> ceremony).
+  // Once per date, so a client clock ahead of the server's can't loop.
+  const refetchedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (hasPassed && refetchedFor.current !== then) {
+      refetchedFor.current = then;
+      void queryClient.invalidateQueries({
+        queryKey: nextKeyDateOptions().queryKey,
+      });
+    }
+  }, [hasPassed, then, queryClient]);
+
+  if (isPending || isError) {
+    return null;
+  }
+
+  return (
+    <CountdownBox>
+      {then === undefined ? (
+        <TillNextYearMessage />
+      ) : (
+        <>
+          {nextKeyDate?.description ? (
+            <div style={{fontSize: '18px', marginBottom: '12px'}}>
+              {nextKeyDate.description}
+            </div>
+          ) : null}
+          <AllTimers diffTime={Math.max(0, then - now)} />
+        </>
+      )}
+    </CountdownBox>
+  );
 }
 
-function Clock({now, then}: {now: number; then: number}): React.ReactElement {
-  const diffTime = then - now;
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  const diffHours = Math.floor(
-    (diffTime % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60),
-  );
-  const diffMinutes = Math.floor((diffTime % (1000 * 60 * 60)) / (1000 * 60));
-  const diffSeconds = Math.floor((diffTime % (1000 * 60)) / 1000);
-
+function CountdownBox({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactElement {
   return (
     <div
       style={{
@@ -50,45 +80,22 @@ function Clock({now, then}: {now: number; then: number}): React.ReactElement {
         width: 'fit-content',
         height: 'fit-content',
       }}>
-      <div
-        style={{
-          display: 'flex',
-          gap: '20px',
-          textAlign: 'center',
-        }}>
-        {diffDays <= 0 ? (
-          <TillNextYearMessage />
-        ) : (
-          <AllTimers
-            diffDays={diffDays}
-            diffHours={diffHours}
-            diffMinutes={diffMinutes}
-            diffSeconds={diffSeconds}
-          />
-        )}
-      </div>
+      {children}
     </div>
   );
 }
 
-function AllTimers({
-  diffDays,
-  diffHours,
-  diffMinutes,
-  diffSeconds,
-}: {
-  diffDays: number;
-  diffHours: number;
-  diffMinutes: number;
-  diffSeconds: number;
-}): React.ReactElement {
+function AllTimers({diffTime}: {diffTime: number}): React.ReactElement {
   return (
-    <>
-      <TimeUnit unit="Days" value={diffDays} />
-      <TimeUnit unit="Hours" value={diffHours} />
-      <TimeUnit unit="Minutes" value={diffMinutes} />
-      <TimeUnit unit="Seconds" value={diffSeconds} />
-    </>
+    <div style={{display: 'flex', gap: '20px', textAlign: 'center'}}>
+      <TimeUnit unit="Days" value={Math.floor(diffTime / DAY)} />
+      <TimeUnit unit="Hours" value={Math.floor((diffTime % DAY) / HOUR)} />
+      <TimeUnit unit="Minutes" value={Math.floor((diffTime % HOUR) / MINUTE)} />
+      <TimeUnit
+        unit="Seconds"
+        value={Math.floor((diffTime % MINUTE) / SECOND)}
+      />
+    </div>
   );
 }
 
@@ -120,7 +127,7 @@ function TimeUnit({value, unit}: {value: number; unit: string}) {
   );
 }
 
-// Once they end, show this in the countdown instead of the clock
+// Shown when no key date is left this season
 function TillNextYearMessage(): React.ReactElement {
   return <div>See you next year!</div>;
 }
