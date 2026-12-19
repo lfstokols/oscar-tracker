@@ -125,6 +125,14 @@ class KeyDateKind(str, Enum):
     CEREMONY = "ceremony"
 
 
+class GoalTier(str, Enum):
+    """How committed a user is to a goal: the one they mean to finish, or a
+    reach goal beyond it."""
+
+    MAIN = "main"
+    STRETCH = "stretch"
+
+
 class Grouping(str, Enum):
     BigThree = "big_three"
     Acting = "acting"
@@ -146,6 +154,7 @@ __all__ = [
     "WatchStatus",
     "WatchEventSource",
     "KeyDateKind",
+    "GoalTier",
     "MovieColumns",
     "DerivedMovieColumns",
     "NomColumns",

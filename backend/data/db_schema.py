@@ -470,6 +470,46 @@ class KeyDates(Base):
     __table_args__ = (Index("idx_key_dates_timestamp", "timestamp"),)
 
 
+class Goal(Base):
+    """A user's goal for one year: a selector (which movies count) plus a target.
+
+    Completion isn't stored; it's computed from the watchlist (backend/data/goals.py).
+    The only state kept is what the user chose: the goal, and whether they dropped it.
+    """
+
+    __tablename__ = "goals"
+    goal_id: Mapped[str] = mapped_column(sa.String, primary_key=True)  # gol_XXXXXX
+    user_id: Mapped[UserID] = mapped_column(
+        UserID_SQL, sa.ForeignKey("users.user_id"), nullable=False
+    )
+    year: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    label: Mapped[str] = mapped_column(sa.String, nullable=False)
+    preset_key: Mapped[str | None] = mapped_column(sa.String, nullable=True)
+    # A GoalSelector as canonical JSON text (sorted keys, sorted category ids), so
+    # equal selectors are equal strings and the unique index below can see them.
+    # Category ids inside it have no foreign key; they are checked on write.
+    selector: Mapped[str] = mapped_column(sa.String, nullable=False)
+    target_kind: Mapped[str] = mapped_column(sa.String, nullable=False)
+    target_value: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    tier: Mapped[str] = mapped_column(sa.String, nullable=False)  # GoalTier
+    dropped_at: Mapped[datetime | None] = mapped_column(sa.DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False)
+
+    __table_args__ = (
+        # SQLite treats NULLs as distinct here, so two "all" goals (target_value
+        # NULL) slip past this index; mu.add_goal checks for those itself.
+        Index(
+            "idx_goals_unique",
+            "user_id",
+            "year",
+            "selector",
+            "target_kind",
+            "target_value",
+            unique=True,
+        ),
+    )
+
+
 class LoginCode(Base):
     """A one-time code emailed to someone so they can log in."""
 

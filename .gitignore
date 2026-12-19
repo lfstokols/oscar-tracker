@@ -1,6 +1,7 @@
 .stfolder/
 __pycache__/
-node_modules/
+# No trailing slash: dev_up.sh links node_modules into worktrees as a symlink.
+node_modules
 dist/
 config.local.ps1
 .env
