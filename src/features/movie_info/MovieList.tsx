@@ -1,10 +1,20 @@
 // Mobile-friendly list of MovieCards to replace LegacyTable
-import {Card, CardContent, Skeleton, Stack} from '@mui/material';
+import OpenInFullIcon from '@mui/icons-material/OpenInFull';
+import {
+  Card,
+  CardContent,
+  IconButton,
+  Skeleton,
+  Stack,
+  Tooltip,
+} from '@mui/material';
 import Grid from '@mui/material/Grid2';
 import {useSuspenseQueries} from '@tanstack/react-query';
 import * as React from 'react';
 import {Suspense} from 'react';
+import {Link as RouterLink} from 'react-router-dom';
 import {PopupPage} from '../../components/PopupPage';
+import {MOVIE_PAGE_URL} from '../../config/GlobalConstants';
 import {
   categoryOptions,
   movieOptions,
@@ -159,6 +169,19 @@ export default function MovieList({
       </Stack>
 
       <PopupPage
+        headerActions={
+          selectedMovie ? (
+            <Tooltip title="Open full page">
+              <IconButton
+                aria-label="Open full page"
+                component={RouterLink}
+                size="small"
+                to={`/${MOVIE_PAGE_URL}/${year}/${selectedMovie.id}`}>
+                <OpenInFullIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          ) : null
+        }
         open={drawerOpen}
         setOpen={setDrawerOpen}
         title={selectedMovie?.mainTitle ?? 'Movie Details'}>

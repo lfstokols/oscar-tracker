@@ -19,6 +19,7 @@ export const NUM_SHORT_FILMS_PER_CATEGORY = 5;
 //* How to get tmdb posters
 export const MovieDb_POSTER_URL = 'https://image.tmdb.org/t/p/w185';
 export const MovieDb_POSTER_URL_XL = 'https://image.tmdb.org/t/p/w500';
+export const MovieDb_PROFILE_URL = 'https://image.tmdb.org/t/p/w185';
 
 //* Default preferences
 export const DEFAULT_PREFERENCES = {
@@ -45,6 +46,7 @@ export const MOVIES_URL = 'home';
 export const LEGACY_URL = 'legacy';
 export const BY_USER_URL = 'leaderboard';
 export const BY_CATEGORY_URL = 'categories';
+export const MOVIE_PAGE_URL = 'movie'; // full page: /movie/:year/:movieId
 export const API_BASE_URL = '/api';
 export const HOME_URL = MOVIES_URL; // Used when you want to return the home page, whatever that may be
 

@@ -17,7 +17,12 @@ import {
   Grouping,
   grouping_display_names,
 } from '../../../types/Enums';
+import {TMDBCredits} from '../../../types/TMDBTypes';
 import {getFlag, getSong} from '../../../utils/CategoryMetadata';
+import {
+  getNominationCredits,
+  isActingCategory,
+} from '../../../utils/nominationCredits';
 
 type NominationWithCategory = {
   nom: NomList[0];
@@ -49,9 +54,13 @@ function groupNominationsByGrouping(
 
 export default function NominationsCard({
   categories,
+  credits,
   movieNominations,
 }: {
   categories: CategoryList;
+  //* TMDB credits, used to show who did the nominated work; undefined
+  //* while loading or if TMDB is unavailable
+  credits: TMDBCredits | undefined;
   movieNominations: NomList;
 }): React.ReactElement {
   const groupingList = Object.values(Grouping);
@@ -77,6 +86,7 @@ export default function NominationsCard({
               <NominationsGroup
                 key={grouping}
                 categories={categories}
+                credits={credits}
                 grouping={grouping}
                 nominations={noms}
               />
@@ -90,10 +100,12 @@ export default function NominationsCard({
 
 function NominationsGroup({
   categories,
+  credits,
   grouping,
   nominations,
 }: {
   categories: CategoryList;
+  credits: TMDBCredits | undefined;
   grouping: Grouping;
   nominations: NominationWithCategory[];
 }): React.ReactElement {
@@ -111,6 +123,7 @@ function NominationsGroup({
             key={`${nom.categoryId}-${nom.note}`}
             categories={categories}
             category={category}
+            credits={credits}
             nom={nom}
           />
         ))}
@@ -149,10 +162,12 @@ function NominationNote({
 function NominationEntry({
   categories,
   category,
+  credits,
   nom,
 }: {
   categories: CategoryList;
   category: CategoryList[0];
+  credits: TMDBCredits | undefined;
   nom: NomList[0];
 }): React.ReactElement {
   const navigateToFilterState = useNavigateToFilterState();
@@ -176,6 +191,61 @@ function NominationEntry({
           <LaunchIcon fontSize="small" />
         </Link>
       </Stack>
+      <NominationCreditsLine
+        categoryId={category.id}
+        credits={credits}
+        note={nom.note}
+      />
     </Paper>
+  );
+}
+
+function NominationCreditsLine({
+  categoryId,
+  credits,
+  note,
+}: {
+  categoryId: string;
+  credits: TMDBCredits | undefined;
+  note: string | null;
+}): React.ReactNode {
+  const {credits: people, hiddenCount} = getNominationCredits(
+    categoryId,
+    note,
+    credits,
+  );
+  if (people.length === 0) {
+    return null;
+  }
+  //* The actor's name is already in the note, so only add the character
+  if (isActingCategory(categoryId)) {
+    return (
+      <Typography color="text.secondary" sx={{mt: 0.5}} variant="body2">
+        {people[0].role}
+      </Typography>
+    );
+  }
+  return (
+    <Stack
+      columnGap={2}
+      direction="row"
+      flexWrap="wrap"
+      rowGap={0.25}
+      sx={{mt: 0.5}}>
+      {people.map(person => (
+        <Typography key={person.id} color="text.secondary" variant="body2">
+          <Box component="span" sx={{color: 'text.primary'}}>
+            {person.name}
+          </Box>
+          {' \u00b7 '}
+          {person.role}
+        </Typography>
+      ))}
+      {hiddenCount > 0 ? (
+        <Typography color="text.secondary" variant="body2">
+          +{hiddenCount} more
+        </Typography>
+      ) : null}
+    </Stack>
   );
 }
