@@ -1,5 +1,4 @@
 import {DeleteForever} from '@mui/icons-material';
-import ErrorIcon from '@mui/icons-material/Error';
 import {
   Box,
   Button,
@@ -23,6 +22,7 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import * as React from 'react';
+import {z} from 'zod';
 import DefaultCatcher from '../../components/LoadScreen';
 import UserAvatar from '../../components/userAvatar';
 import {myUserDataOptions, userOptions} from '../../hooks/dataOptions';
@@ -37,8 +37,10 @@ import {useNotifications} from '../../providers/NotificationContext';
 import {UserListSchema} from '../../types/APIDataSchema';
 import {errorToConsole} from '../../utils/Logger';
 import TitleLine, {Divider, boxStyle, boxStyleMobile} from './Common';
+import EditableTextField from './EditableTextField';
 import UserDataField from './UserDataField';
 import LetterboxdField from './letterboxd/LetterboxdField';
+import useUpdateUserMutation from './useUpdateUserMutation';
 
 type Props = {
   closer: () => void;
@@ -53,7 +55,6 @@ export default function UserProfile({closer}: Props) {
       activeUserId: ${activeUserId}, activeUsername: ${activeUsername}`,
     );
   }
-  const myUserData = useSuspenseQuery(myUserDataOptions(activeUserId)).data;
   const notifications = useNotifications();
   const queryClient = useQueryClient();
   const deletionMutation = useMutation({
@@ -105,20 +106,8 @@ export default function UserProfile({closer}: Props) {
       </Stack>
       <Box component="menu" sx={isMobile ? boxStyleMobile : boxStyle}>
         <DefaultCatcher>
-          <UserDataField
-            editableComponent={placeholderEditableComponent}
-            editableComponentProps={{}}
-            label="Username"
-            localValue={myUserData.username}
-            remoteValue={myUserData.username}
-          />
-          <UserDataField
-            editableComponent={placeholderEditableComponent}
-            editableComponentProps={{}}
-            label="Email"
-            localValue={myUserData.email ?? 'Not Set'}
-            remoteValue={myUserData.email ?? 'Not Set'}
-          />
+          <UsernameField />
+          <EmailField />
           <LetterboxdField />
         </DefaultCatcher>
       </Box>
@@ -222,18 +211,56 @@ function Preference({
   );
 }
 
-function placeholderEditableComponent({
-  onCancel,
-  activeUserId: _activeUserId,
-}: {
-  onCancel: () => void;
-  activeUserId: UserId;
-}) {
+function UsernameField() {
+  const {activeUserId} = useOscarAppContext();
+  if (activeUserId === null)
+    throw new Error('Loading username field with no active user. How?');
+  const {data} = useSuspenseQuery(myUserDataOptions(activeUserId));
+  const mutation = useUpdateUserMutation('Failed to update username.');
   return (
-    <Stack direction="row" spacing={2}>
-      <ErrorIcon />
-      <Typography>This is a placeholder, lol</Typography>
-      <Button onClick={onCancel}>Cancel</Button>
-    </Stack>
+    <UserDataField
+      editableComponent={EditableTextField}
+      editableComponentProps={{
+        label: 'Username',
+        initialValue: data.username,
+        validate: (value: string) =>
+          value === '' ? 'Username cannot be empty' : null,
+        onSubmit: (value: string) => mutation.mutate({username: value}),
+      }}
+      label="Username"
+      localValue={
+        mutation.isPending ? mutation.variables.username : data.username
+      }
+      remoteValue={data.username}
+    />
+  );
+}
+
+function EmailField() {
+  const {activeUserId} = useOscarAppContext();
+  if (activeUserId === null)
+    throw new Error('Loading email field with no active user. How?');
+  const {data} = useSuspenseQuery(myUserDataOptions(activeUserId));
+  const mutation = useUpdateUserMutation('Failed to update email.');
+  return (
+    <UserDataField
+      editableComponent={EditableTextField}
+      editableComponentProps={{
+        label: 'Email',
+        initialValue: data.email ?? '',
+        inputType: 'email',
+        validate: (value: string) =>
+          value === '' || z.string().email().safeParse(value).success
+            ? null
+            : 'Not a valid email address',
+        // * An empty box clears the email
+        onSubmit: (value: string) =>
+          mutation.mutate({email: value === '' ? null : value}),
+        caption: 'Leave blank to remove your email.',
+      }}
+      label="Email"
+      localValue={mutation.isPending ? mutation.variables.email : data.email}
+      remoteValue={data.email}
+    />
   );
 }

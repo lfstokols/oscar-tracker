@@ -10,6 +10,7 @@ from pydantic import (
     HttpUrl,
     RootModel,
     StringConstraints,
+    model_validator,
 )
 
 import backend.types.my_types as my_types
@@ -101,6 +102,25 @@ class api_MyUserData(api_User):
     letterboxd: Optional[str] = None
     email: Optional[EmailStr] = None
     propic: Optional[HttpUrl] = None
+
+
+class api_UpdateUserRequest(BaseModel):
+    """Partial update of the active user's own data. Omitted fields are untouched;
+    `letterboxd` and `email` may be sent as null to clear them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: Optional[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    ] = None
+    letterboxd: Optional[str] = None
+    email: Optional[EmailStr] = None
+
+    @model_validator(mode="after")
+    def _username_not_null(self) -> "api_UpdateUserRequest":
+        if "username" in self.model_fields_set and self.username is None:
+            raise ValueError("username cannot be cleared")
+        return self
 
 
 class api_UserStats(BaseModel):
