@@ -32,7 +32,7 @@ type GenericMovieCardProps = {
   title: string;
   subtitle?: string;
   details: React.ReactElement | React.ReactElement[];
-  metadata?: React.ReactElement[];
+  metadata?: React.ReactElement | React.ReactElement[];
   footer?: React.ReactElement;
   onClick?: () => void;
   borderSx?: SxProps;
@@ -160,7 +160,7 @@ export default function MovieCard({
       details={<QuickNominations movie={movie} />}
       footer={<WatchlistFooter movieId={movie.id} />}
       image={<MoviePoster movie={movie} />}
-      metadata={[metadata]}
+      metadata={metadata}
       onClick={onClick}
       subtitle={movie.subtitle}
       title={movie.mainTitle}
