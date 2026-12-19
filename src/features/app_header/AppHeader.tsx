@@ -28,19 +28,23 @@ export default function AppHeader({
   const appBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const appBar = appBarRef.current;
+    if (!appBar) {
+      return;
+    }
     const updateHeaderHeight = () => {
-      if (appBarRef.current) {
-        const height = appBarRef.current.offsetHeight;
-        document.documentElement.style.setProperty(
-          '--app-header-height',
-          `${height}px`,
-        );
-      }
+      document.documentElement.style.setProperty(
+        '--app-header-height',
+        `${appBar.offsetHeight}px`,
+      );
     };
 
+    //* Track the header's own size, not the window's: the toolbar changes
+    //* height at the mobile breakpoint, after the resize event has fired
     updateHeaderHeight();
-    window.addEventListener('resize', updateHeaderHeight);
-    return () => window.removeEventListener('resize', updateHeaderHeight);
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(appBar);
+    return () => observer.disconnect();
   }, []);
 
   return (
