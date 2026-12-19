@@ -73,11 +73,7 @@
   <h2>Admin</h2>
 
   <div>
-    <label>Year: <select id="year" onchange="loadData()">
-        <option value="2025">2025</option>
-        <option value="2024">2024</option>
-        <option value="2023">2023</option>
-      </select></label>
+    <label id="year-label">Year: <select id="year" onchange="loadData()"></select></label>
 
     <button onclick="showTab('movies')">Movies</button>
     <button onclick="showTab('nominations')">Nominations</button>
@@ -106,6 +102,25 @@
     let categories = [];
     let selected = null;
 
+    // Film year of the ceremony in focus; same rule as backend/utils/oscar_season.py.
+    function currentFilmYear() {
+      const now = new Date();
+      return now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1;
+    }
+
+    // Years with nominations, plus the current film year (which has none
+    // until nominations are entered).
+    async function loadYears() {
+      const res = await fetch('/api/years');
+      const years = new Set(res.ok ? await res.json() : []);
+      years.add(currentFilmYear());
+      document.getElementById('year').innerHTML = [...years]
+        .sort((a, b) => b - a)
+        .map(y => `<option value="${y}">${y}</option>`)
+        .join('');
+      document.getElementById('year').value = String(currentFilmYear());
+    }
+
     async function loadData() {
       const year = document.getElementById('year').value;
       try {
@@ -130,6 +145,8 @@
       currentTab = tab;
       selected = null;
       document.getElementById('add-btn').style.display = (tab === 'key-dates' || tab === 'nominations') ? 'inline' : 'none';
+      // Key dates aren't filtered by year: the list always shows all of them.
+      document.getElementById('year-label').style.display = tab === 'key-dates' ? 'none' : '';
       render();
     }
 
@@ -139,7 +156,7 @@
     }
 
     async function addKeyDate() {
-      const date = prompt("Date (YYYY-MM-DDTHH:MM:SS):");
+      const date = prompt("Date and time in US Eastern time (YYYY-MM-DDTHH:MM:SS, e.g. 2027-03-14T19:00:00):");
       if (!date) return;
       const desc = prompt("Description:");
       if (!desc) return;
@@ -231,7 +248,7 @@
           detail.innerHTML = 'Select a movie';
         }
       } else if (currentTab === 'key-dates') {
-        list.innerHTML = '<tr><th>ID</th><th>Date</th><th>Description</th><th>Kind</th></tr>' +
+        list.innerHTML = '<tr><th>ID</th><th>Date (Eastern)</th><th>Description</th><th>Kind</th></tr>' +
           keyDates.map((k, i) =>
             `<tr class="${selected === i ? 'selected' : ''}" onclick="selectItem(${i})">
               <td>${k.key_date_id}</td>
@@ -248,10 +265,11 @@
             <h3>${k.description}</h3>
             <table>
               <tr><td>ID</td><td>${k.key_date_id}</td></tr>
-              <tr><td>Date</td><td class="editable" onclick="editField('date', '${dateStr}')">${k.timestamp}</td></tr>
+              <tr><td>Date (Eastern)</td><td class="editable" onclick="editField('date', '${dateStr}')">${k.timestamp}</td></tr>
               <tr><td>Description</td><td class="editable" onclick="editField('description', '${esc(k.description)}')">${k.description}</td></tr>
               <tr><td>Kind</td><td class="editable" onclick="editField('kind', '${k.kind ?? ''}')">${k.kind ?? '(none: countdown only)'}</td></tr>
             </table>
+            <p>Dates are US Eastern time (the server's clock), entered as YYYY-MM-DDTHH:MM:SS. A UTC offset, if given, is converted to Eastern.</p>
             <p>Kind is nominations, ceremony, or empty. The ceremony date is each year's finish line for goals.</p>
           `;
         } else {
@@ -384,7 +402,7 @@
       }
     }
 
-    loadData();
+    loadYears().then(loadData);
   </script>
 </body>
 
