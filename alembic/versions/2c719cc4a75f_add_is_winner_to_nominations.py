@@ -1,7 +1,7 @@
 """Add is_winner to nominations
 
 Revision ID: 2c719cc4a75f
-Revises: ae2999b59058
+Revises: 62edd3ceadb6
 Create Date: 2026-12-18 19:54:48.126956
 
 """
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = "2c719cc4a75f"
-down_revision: Union[str, None] = "ae2999b59058"
+down_revision: Union[str, None] = "62edd3ceadb6"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
