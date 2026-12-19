@@ -378,6 +378,7 @@ def get_noms(year: int) -> list[dict[str, Any]]:
                 Nomination.movie_id.label("movieId"),
                 Nomination.category_id.label("categoryId"),
                 Nomination.note.label("note"),
+                Nomination.is_winner.label("isWinner"),
             ).where(Nomination.year == year)
         )
         return result_to_dict(result)

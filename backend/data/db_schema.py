@@ -376,6 +376,11 @@ class Nomination(Base):
         CategoryID_SQL, sa.ForeignKey("categories.category_id")
     )
     note: Mapped[str | None] = mapped_column(sa.String, nullable=True)
+    # False until the ceremony. A category's results are known once any of its
+    # nominations for that year is a winner; ties mean more than one can be.
+    is_winner: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, default=False, server_default=sa.false()
+    )
 
     movie = orm.relationship("Movie", back_populates="nominations", viewonly=True)
     category = orm.relationship("Category", back_populates="nominations", viewonly=True)

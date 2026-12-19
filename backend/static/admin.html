@@ -253,12 +253,13 @@
           detail.innerHTML = 'Select a key date';
         }
       } else {
-        list.innerHTML = '<tr><th>Category</th><th>Movie</th><th>Note</th></tr>' +
+        list.innerHTML = '<tr><th>Category</th><th>Movie</th><th>Note</th><th>Winner</th></tr>' +
           nominations.map((n, i) =>
             `<tr class="${selected === i ? 'selected' : ''}" onclick="selectItem(${i})">
               <td>${n.category_name}</td>
               <td>${n.movie_title}</td>
               <td>${n.note || '-'}</td>
+              <td>${n.is_winner ? '🏆' : ''}</td>
             </tr>`
           ).join('');
 
@@ -279,6 +280,7 @@
               <tr><td>Movie</td><td><select onchange="saveNomField('movie_id', this.value)">${movieOptions}</select></td></tr>
               <tr><td>Category</td><td><select onchange="saveNomField('category_id', this.value)">${catOptions}</select></td></tr>
               <tr><td>Note</td><td class="editable" onclick="editField('note', '${esc(n.note)}')">${n.note || '<em>null</em>'}</td></tr>
+              <tr><td>Winner</td><td><input type="checkbox" ${n.is_winner ? 'checked' : ''} onchange="saveNomField('is_winner', this.checked)"></td></tr>
             </table>
           `;
         } else {
