@@ -3,13 +3,12 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, cast
 
-import httpx
 import sqlalchemy as sa
-from bs4 import BeautifulSoup, Tag
 from sqlalchemy.orm import selectinload
 from typing_extensions import Literal
 
 import backend.data.derived_values as dv
+from backend.access_external.letterboxd import get_avatar
 from backend.data.db_connections import Session
 from backend.data.db_schema import (
     Category,
@@ -125,29 +124,9 @@ async def get_user_profile(userId: UserID) -> dict[str, Any]:
 
 
 async def get_user_propic(letterboxd_username: str | None) -> str | None:
-    if letterboxd_username is None:
+    if not letterboxd_username:
         return None
-    try:
-        # Get the user's letterboxd profile page
-        url = f"https://letterboxd.com/{letterboxd_username}/"
-        async with httpx.AsyncClient() as client:
-            response = (await client.get(url)).raise_for_status()
-        # Parse the HTML
-        soup = BeautifulSoup(response.text, "html.parser")
-        # Find the avatar image
-        avatar = soup.find("div", class_="profile-avatar")
-        avatar = avatar.find("img") if avatar else None
-        if (
-            avatar
-            and isinstance(avatar, Tag)
-            and hasattr(avatar, "attrs")
-            and "src" in avatar.attrs
-        ):
-            return avatar.attrs["src"]
-        return None
-    except (httpx.HTTPStatusError, AttributeError) as e:
-        logging.error(f"Error getting user propic for {letterboxd_username}: {e}")
-        return None
+    return await get_avatar(letterboxd_username)
 
 
 def get_category_completion_dict(

@@ -16,12 +16,19 @@ export default function LetterboxdSearchBar({setter}: Props): React.ReactNode {
   const [value, setValue] = React.useState<LProfile | null>(null);
   const [inputValue, setInputValue] = React.useState('');
   const [options, setOptions] = React.useState<LProfile[]>([]);
+  const [searchFailed, setSearchFailed] = React.useState(false);
 
   const fetchSearch = React.useMemo(
     () =>
       debounce(async (request: {input: string}) => {
-        const results = await SearchProfileDatabase(request.input);
-        setOptions(results);
+        try {
+          const results = await SearchProfileDatabase(request.input);
+          setSearchFailed(false);
+          setOptions(results);
+        } catch {
+          setSearchFailed(true);
+          setOptions([]);
+        }
       }, 400),
     [],
   );
@@ -43,7 +50,11 @@ export default function LetterboxdSearchBar({setter}: Props): React.ReactNode {
         typeof option === 'string' ? option : option.username
       }
       includeInputInList
-      noOptionsText="No profiles"
+      noOptionsText={
+        searchFailed
+          ? "Couldn't reach Letterboxd. Try again later."
+          : 'No profiles'
+      }
       onChange={(_event, newValue: LProfile | null) => {
         setOptions(newValue ? [newValue, ...options] : options);
         setValue(newValue);
