@@ -1,6 +1,7 @@
 import {Navigate, Route, Routes} from 'react-router-dom';
 import AppErrorScreen from '../components/AppErrorScreen';
 import {
+  ABOUT_URL,
   BY_CATEGORY_URL,
   BY_USER_URL,
   HOME_URL,
@@ -10,6 +11,7 @@ import {
   USER_PAGE_URL,
 } from '../config/GlobalConstants';
 import App from './App';
+import AboutPage from './routes/AboutPage';
 import CategoryTab from './routes/CategoryTab';
 import HomeTab from './routes/HomeTab';
 import IndividualMoviePage from './routes/IndividualMoviePage';
@@ -51,6 +53,7 @@ export default function Routing() {
           element={<IndividualUserPage />}
           path={`/${USER_PAGE_URL}/:year/:userId`}
         />
+        <Route element={<AboutPage />} path={`/${ABOUT_URL}`} />
         <Route element={<AppErrorScreen isFullScreen />} path="*" />
       </Route>
     </Routes>
