@@ -7,11 +7,13 @@ import {
   LEGACY_URL,
   MOVIES_URL,
   MOVIE_PAGE_URL,
+  USER_PAGE_URL,
 } from '../config/GlobalConstants';
 import App from './App';
 import CategoryTab from './routes/CategoryTab';
 import HomeTab from './routes/HomeTab';
 import IndividualMoviePage from './routes/IndividualMoviePage';
+import IndividualUserPage from './routes/IndividualUserPage';
 import LegacyTab from './routes/LegacyTab';
 import UserTab from './routes/UserTab';
 
@@ -43,6 +45,11 @@ export default function Routing() {
         <Route
           element={<IndividualMoviePage />}
           path={`/${MOVIE_PAGE_URL}/:year/:movieId`}
+        />
+        {/* Same rule as the movie page: user ids can contain a 4-digit run. */}
+        <Route
+          element={<IndividualUserPage />}
+          path={`/${USER_PAGE_URL}/:year/:userId`}
         />
         <Route element={<AppErrorScreen isFullScreen />} path="*" />
       </Route>

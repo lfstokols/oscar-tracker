@@ -47,6 +47,7 @@ export const LEGACY_URL = 'legacy';
 export const BY_USER_URL = 'leaderboard';
 export const BY_CATEGORY_URL = 'categories';
 export const MOVIE_PAGE_URL = 'movie'; // full page: /movie/:year/:movieId
+export const USER_PAGE_URL = 'user'; // full page: /user/:year/:userId
 export const API_BASE_URL = '/api';
 export const HOME_URL = MOVIES_URL; // Used when you want to return the home page, whatever that may be
 

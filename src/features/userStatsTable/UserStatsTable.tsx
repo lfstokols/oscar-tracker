@@ -7,14 +7,17 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import Link from '@mui/material/Link';
 import TableSortLabel from '@mui/material/TableSortLabel';
 import {useSuspenseQueries} from '@tanstack/react-query';
 import * as React from 'react';
 import {useState} from 'react';
+import {Link as RouterLink} from 'react-router-dom';
 import {TableHeaderCell} from '../../components/TableHeader';
 import {
   NUM_SHORT_CATEGORIES,
   NUM_SHORT_FILMS_PER_CATEGORY,
+  USER_PAGE_URL,
 } from '../../config/GlobalConstants';
 import {
   categoryOptions,
@@ -205,9 +208,14 @@ export default function UserStatsTable({
                 <Typography variant="h6">{index + 1}</Typography>
               </TableCell>
               <TableCell key="username">
-                <Typography variant="h6">
+                <Link
+                  color="inherit"
+                  component={RouterLink}
+                  to={`/${USER_PAGE_URL}/${year}/${user.id}`}
+                  underline="hover"
+                  variant="h6">
                   {getUsernameFromId(user.id, users) ?? ''}
-                </Typography>
+                </Link>
               </TableCell>
               {statsColumns.map(column =>
                 checkDisabledCombination(
