@@ -5,10 +5,12 @@ from typing import Any
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+from sqlalchemy.orm import Session as SASession
 
 from backend.data.db_connections import Session
 from backend.data.db_schema import Category, KeyDates, Movie, Nomination
-from backend.types.api_schemas import MovieID
+from backend.types.api_schemas import CategoryID, MovieID
 
 router = APIRouter()
 page_router = APIRouter()
@@ -82,29 +84,44 @@ async def update_admin_movie(movie_id: MovieID, data: dict[str, Any]) -> dict[st
         }
 
 
+def _admin_nomination_rows(
+    session: SASession, *conditions: Any
+) -> list[dict[str, Any]]:
+    """Nominations matching `conditions`, shaped for the admin page."""
+    rows = session.execute(
+        sa.select(Nomination, Movie.title, Category.short_name)
+        .join(Movie, Nomination.movie_id == Movie.movie_id)
+        .join(Category, Nomination.category_id == Category.category_id)
+        .where(*conditions)
+        .order_by(Category.short_name, Movie.title)
+    ).all()
+    return [
+        {
+            "nomination_id": n.nomination_id,
+            "year": n.year,
+            "movie_id": n.movie_id,
+            "movie_title": title,
+            "category_id": n.category_id,
+            "category_name": cat_name,
+            "note": n.note,
+            "is_winner": n.is_winner,
+        }
+        for n, title, cat_name in rows
+    ]
+
+
+def _admin_nomination(session: SASession, nomination_id: int) -> dict[str, Any]:
+    rows = _admin_nomination_rows(session, Nomination.nomination_id == nomination_id)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Nomination not found")
+    return rows[0]
+
+
 @router.get("/nominations")
 async def get_admin_nominations(year: int) -> list[dict[str, Any]]:
     """Get all nominations for a year with all fields for admin editing."""
     with Session() as session:
-        nominations = session.execute(
-            sa.select(Nomination, Movie.title, Category.short_name)
-            .join(Movie, Nomination.movie_id == Movie.movie_id)
-            .join(Category, Nomination.category_id == Category.category_id)
-            .where(Nomination.year == year)
-            .order_by(Category.short_name, Movie.title)
-        ).all()
-        return [
-            {
-                "nomination_id": n.nomination_id,
-                "year": n.year,
-                "movie_id": n.movie_id,
-                "movie_title": title,
-                "category_id": n.category_id,
-                "category_name": cat_name,
-                "note": n.note,
-            }
-            for n, title, cat_name in nominations
-        ]
+        return _admin_nomination_rows(session, Nomination.year == year)
 
 
 @router.put("/nominations/{nomination_id}")
@@ -112,8 +129,10 @@ async def update_admin_nomination(
     nomination_id: int, data: dict[str, Any]
 ) -> dict[str, Any]:
     """Update a nomination's fields."""
-    allowed_fields = {"movie_id", "category_id", "note"}
+    allowed_fields = {"movie_id", "category_id", "note", "is_winner"}
     update_data = {k: v for k, v in data.items() if k in allowed_fields}
+    if "is_winner" in update_data and not isinstance(update_data["is_winner"], bool):
+        raise HTTPException(status_code=400, detail="is_winner must be a boolean")
 
     with Session() as session:
         _ = session.execute(
@@ -122,23 +141,7 @@ async def update_admin_nomination(
             .values(**update_data)
         )
         session.commit()
-
-        result = session.execute(
-            sa.select(Nomination, Movie.title, Category.short_name)
-            .join(Movie, Nomination.movie_id == Movie.movie_id)
-            .join(Category, Nomination.category_id == Category.category_id)
-            .where(Nomination.nomination_id == nomination_id)
-        ).one()
-        n, title, cat_name = result
-        return {
-            "nomination_id": n.nomination_id,
-            "year": n.year,
-            "movie_id": n.movie_id,
-            "movie_title": title,
-            "category_id": n.category_id,
-            "category_name": cat_name,
-            "note": n.note,
-        }
+        return _admin_nomination(session, nomination_id)
 
 
 @router.post("/nominations")
@@ -148,36 +151,93 @@ async def create_admin_nomination(data: dict[str, Any]) -> dict[str, Any]:
     movie_id = data.get("movie_id")
     category_id = data.get("category_id")
     note = data.get("note") or None
+    is_winner = data.get("is_winner", False)
 
     if not year or not movie_id or not category_id:
         raise HTTPException(
             status_code=400, detail="year, movie_id, and category_id are required"
         )
+    if not isinstance(is_winner, bool):
+        raise HTTPException(status_code=400, detail="is_winner must be a boolean")
 
     with Session() as session:
         new_nom = Nomination(
-            year=int(year), movie_id=movie_id, category_id=category_id, note=note
+            year=int(year),
+            movie_id=movie_id,
+            category_id=category_id,
+            note=note,
+            is_winner=is_winner,
         )
         session.add(new_nom)
         session.commit()
         session.refresh(new_nom)
+        return _admin_nomination(session, new_nom.nomination_id)
 
-        result = session.execute(
-            sa.select(Nomination, Movie.title, Category.short_name)
-            .join(Movie, Nomination.movie_id == Movie.movie_id)
-            .join(Category, Nomination.category_id == Category.category_id)
-            .where(Nomination.nomination_id == new_nom.nomination_id)
-        ).one()
-        n, title, cat_name = result
-        return {
-            "nomination_id": n.nomination_id,
-            "year": n.year,
-            "movie_id": n.movie_id,
-            "movie_title": title,
-            "category_id": n.category_id,
-            "category_name": cat_name,
-            "note": n.note,
-        }
+
+class CategoryWinners(BaseModel):
+    category_id: CategoryID
+    # The winning nominations (usually one; more for a tie). Empty clears the
+    # category, i.e. marks its results as not yet announced.
+    nomination_ids: list[int]
+
+
+class SetWinnersRequest(BaseModel):
+    year: int
+    categories: list[CategoryWinners]
+
+
+@router.put("/winners")
+async def set_winners(request: SetWinnersRequest) -> list[dict[str, Any]]:
+    """
+    Set the winners of whole categories for a year, in one transaction.
+
+    In each listed category, the given nominations become winners and every other
+    nomination in that category and year becomes a non-winner. Categories not
+    listed are left alone. Sending the same body again changes nothing, so a
+    mistake is fixed by resending. Returns the affected categories' nominations.
+    """
+    category_ids = [c.category_id for c in request.categories]
+    if len(set(category_ids)) != len(category_ids):
+        raise HTTPException(status_code=400, detail="A category is listed twice")
+
+    with Session() as session:
+        errors: list[str] = []
+        for cat in request.categories:
+            existing = set(
+                session.execute(
+                    sa.select(Nomination.nomination_id).where(
+                        Nomination.year == request.year,
+                        Nomination.category_id == cat.category_id,
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            stray = sorted(set(cat.nomination_ids) - existing)
+            if stray:
+                errors.append(
+                    f"{cat.category_id}: nominations {stray} are not in this "
+                    f"category for {request.year}"
+                )
+        if errors:
+            raise HTTPException(status_code=400, detail=errors)
+
+        for cat in request.categories:
+            _ = session.execute(
+                sa.update(Nomination)
+                .where(
+                    Nomination.year == request.year,
+                    Nomination.category_id == cat.category_id,
+                )
+                .values(is_winner=Nomination.nomination_id.in_(cat.nomination_ids))
+            )
+        session.commit()
+
+        return _admin_nomination_rows(
+            session,
+            Nomination.year == request.year,
+            Nomination.category_id.in_(category_ids),
+        )
 
 
 @router.get("/categories")

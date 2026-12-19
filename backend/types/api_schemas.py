@@ -72,6 +72,7 @@ class api_Nom(BaseModel):
     movieId: MovieID
     categoryId: CategoryID
     note: Optional[str] = ""
+    isWinner: bool = False
 
 
 class api_Category(BaseModel):

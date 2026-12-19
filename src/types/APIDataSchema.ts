@@ -53,6 +53,7 @@ export const NomSchema = z.object({
   movieId: MovieIdSchema,
   categoryId: CategoryIdSchema,
   note: z.string().nullable().default(''),
+  isWinner: z.boolean().default(false),
 });
 
 export const CategorySchema = z.object({
