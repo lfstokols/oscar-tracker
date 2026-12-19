@@ -97,12 +97,16 @@ The Vite dev server proxies `/api/*` requests to the backend.
   `require_user` / `require_admin`. The JS-set `activeUserId`/`activeUsername` cookies are only a
   display hint the server ignores. Without `RESEND_API_KEY`, codes are printed to the backend log.
   Admins = `ADMIN_EMAILS`; `/admin` and `/api/admin/*` require it.
-- **Preferences**: localStorage
+- **Preferences**: `users.preferences` (JSON, shape `api_Preferences`) for logged-in users, with
+  localStorage as an instant-start copy and the store while logged out (`usePreferencesState`).
+  A new preference needs no migration: add it to `api_Preferences`, `PreferencesSchema` and
+  `DEFAULT_PREFERENCES`. Server code reads them with `qu.get_preferences(user_id)`.
 
 ### API Structure
 Base URL: `/api`
 - `POST /api/auth/request|verify|signup|logout`, `GET /api/auth/me` - Login by emailed code
 - `GET/PUT/DELETE /api/users` - User management (`POST` is admin-only)
+- `GET/PUT /api/users/preferences` - The logged-in user's preferences (`null` until first saved)
 - `GET /api/nominations` - Oscar nominations
 - `GET /api/movies` - Movie listings
 - `GET /api/categories` - Award categories

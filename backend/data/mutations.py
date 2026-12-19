@@ -8,7 +8,7 @@ import sqlalchemy as sa
 from backend.data.db_connections import Session
 from backend.data.db_schema import Movie, Nomination, User, Watchnotice
 from backend.data.utils import create_unique_movie_id, create_unique_user_id
-from backend.types.api_schemas import MovieID, UserID
+from backend.types.api_schemas import MovieID, UserID, api_Preferences
 from backend.types.api_validators import MovieValidator
 from backend.types.my_types import *
 
@@ -42,6 +42,16 @@ def update_user(userId: UserID, new_data: dict[str, str]):
     with Session() as session:
         _ = session.execute(
             sa.update(User).where(User.user_id == userId).values(**new_data)
+        )
+        session.commit()
+
+
+def set_preferences(userId: UserID, preferences: api_Preferences) -> None:
+    with Session() as session:
+        _ = session.execute(
+            sa.update(User)
+            .where(User.user_id == userId)
+            .values(preferences=preferences.model_dump(mode="json"))
         )
         session.commit()
 

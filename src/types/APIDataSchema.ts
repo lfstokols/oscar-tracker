@@ -119,6 +119,20 @@ export const MyUserDataSchema = UserSchema.extend({
   propic: z.string().url().nullable(),
 });
 
+// * Preferences (/api/users/preferences)
+//* Missing keys get the defaults, matching the server's api_Preferences.
+export const PreferencesSchema = z.object({
+  shortsAreOneFilm: z.boolean().default(false),
+  highlightAnimated: z.boolean().default(false),
+  lockSeenToggle: z.boolean().default(false),
+  hiddenColumns: z
+    .object({legacy: z.array(z.string()).default([])})
+    .default({legacy: []}),
+  hiddenUsers: z.array(z.string()).default([]),
+}) satisfies z.ZodType<Preferences, z.ZodTypeDef, unknown>;
+//* null = this account has never saved preferences on the server.
+export const StoredPreferencesSchema = PreferencesSchema.nullable();
+
 // * Login (/api/auth)
 export const AuthMeSchema = z.object({
   user: UserSchema.nullable(),

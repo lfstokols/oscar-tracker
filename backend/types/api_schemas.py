@@ -100,6 +100,27 @@ class api_MyUserData(api_User):
     propic: Optional[HttpUrl] = None
 
 
+class api_HiddenColumns(BaseModel):
+    legacy: list[str] = Field(default_factory=list)
+
+
+class api_Preferences(BaseModel):
+    """A user's settings, stored as JSON in users.preferences.
+
+    Missing keys take these defaults (keep them in step with DEFAULT_PREFERENCES in
+    src/config/GlobalConstants.ts) and unknown keys are dropped, so adding a
+    preference needs no migration. Only shortsAreOneFilm affects anyone else: it
+    sets how this user's shorts are counted. The rest are display settings."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    shortsAreOneFilm: bool = False
+    highlightAnimated: bool = False
+    lockSeenToggle: bool = False
+    hiddenColumns: api_HiddenColumns = Field(default_factory=api_HiddenColumns)
+    hiddenUsers: list[str] = Field(default_factory=list)
+
+
 class api_UpdateUserRequest(BaseModel):
     """Partial update of the active user's own data. Omitted fields are untouched;
     `letterboxd` may be sent as null to clear it. Email isn't here: it's what you

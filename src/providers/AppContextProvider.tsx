@@ -14,7 +14,7 @@ export default function AppContextProvider({
 }: Props): React.ReactElement {
   const {activeUserId, activeUsername, isAdmin, setActiveUser, logout} =
     useActiveUserState();
-  const [preferences, setPreferences] = usePreferencesState();
+  const [preferences, setPreferences] = usePreferencesState(activeUserId);
   const [year, setYear] = useYearState();
 
   const contextValue = useMemo(() => {
@@ -25,7 +25,7 @@ export default function AppContextProvider({
       setActiveUser,
       logout,
       preferences,
-      setPreferences, //* This one updates the localStorage too
+      setPreferences, //* This one saves to the server and localStorage too
       year,
       setYear, //* This one updates the URL too
     };

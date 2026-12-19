@@ -2,7 +2,7 @@ import {QueryClient, QueryKey} from '@tanstack/react-query';
 import {z} from 'zod';
 import {API_BASE_URL} from '../config/GlobalConstants';
 import {NotificationsDispatch} from '../providers/NotificationContext';
-import {MyUserDataSchema} from '../types/APIDataSchema';
+import {MyUserDataSchema, PreferencesSchema} from '../types/APIDataSchema';
 import {errorToConsole} from '../utils/Logger';
 
 // *
@@ -64,6 +64,23 @@ export function updateUserMutationFn() {
     }
     return response;
   };
+}
+
+//* Replaces the logged-in user's preferences with the whole object sent.
+export async function putPreferences(
+  preferences: Preferences,
+): Promise<Preferences> {
+  const response = await fetch(`${API_BASE_URL}/users/preferences`, {
+    method: 'PUT',
+    body: JSON.stringify(preferences),
+    headers: {'Content-Type': 'application/json'},
+  });
+  if (!response.ok) {
+    throw new Error(
+      `PUT /users/preferences failed (${response.status}): ${await response.text()}`,
+    );
+  }
+  return PreferencesSchema.parse(await response.json());
 }
 
 export function deleteUserMutationFn(_userId: UserId, password: string) {
