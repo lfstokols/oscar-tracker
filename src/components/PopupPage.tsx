@@ -8,9 +8,17 @@ type Props = {
   open: boolean;
   setOpen: (isOpen: boolean) => void;
   children: React.ReactNode;
+  //* Extra controls shown in the header, left of the close button
+  headerActions?: React.ReactNode;
 };
 
-export function PopupPage({title, open, setOpen, children}: Props) {
+export function PopupPage({
+  title,
+  open,
+  setOpen,
+  children,
+  headerActions,
+}: Props) {
   const isMobile = useIsMobile();
   const anchor = isMobile ? 'bottom' : 'right';
 
@@ -19,9 +27,10 @@ export function PopupPage({title, open, setOpen, children}: Props) {
       ModalProps={{keepMounted: true}} // helps performance on mobile
       PaperProps={{
         sx: {
-          height: isMobile
-            ? 'calc(100vh - var(--app-header-height, 64px))'
-            : '100vh',
+          //* Sit below the app header (which has a higher z-index), so the
+          //* drawer's own title row and buttons aren't hidden behind it
+          height: 'calc(100vh - var(--app-header-height, 64px))',
+          top: isMobile ? undefined : 'var(--app-header-height, 64px)',
           width: isMobile ? '100%' : {xs: '100%', sm: 600, md: 700},
           borderTopLeftRadius: isMobile ? 16 : 0,
           borderTopRightRadius: isMobile ? 16 : 0,
@@ -73,6 +82,7 @@ export function PopupPage({title, open, setOpen, children}: Props) {
             variant="subtitle1">
             {title}
           </Typography>
+          {headerActions}
           <IconButton onClick={() => setOpen(false)} size="small">
             <CloseIcon fontSize="small" />
           </IconButton>
