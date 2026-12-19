@@ -4,34 +4,18 @@ import Stack from '@mui/material/Stack';
 import OurWordmark from '../../components/OurWordmark';
 import XButton from '../../components/XButton';
 import {useIsMobile} from '../../hooks/useIsMobile';
-import {useOscarAppContext} from '../../providers/AppContext';
-import LoginFlow from '../login/LoginFlow';
-import {MagicLink} from '../login/magicLink';
-import UserProfile from './UserProfile';
+import LoginFlow from './LoginFlow';
+import {MagicLink} from './magicLink';
 
 type Props = {
   open: boolean;
-  // setOpen: (open: boolean) => void;
   closeModal: () => void;
   magicLink?: MagicLink | null;
 };
 
-function ProfileScreenContents({
-  closeModal,
-  magicLink,
-}: {
-  closeModal: () => void;
-  magicLink?: MagicLink | null;
-}) {
-  const {activeUserId} = useOscarAppContext();
-  if (!activeUserId) {
-    return <LoginFlow magicLink={magicLink} onDone={closeModal} />;
-  } else {
-    return <UserProfile closer={closeModal} />;
-  }
-}
-
-export default function ProfileScreen({open, closeModal, magicLink}: Props) {
+//* The logged-out header button's dialog. Logged-in users edit their profile
+//* from their user page instead (EditProfileDialog).
+export default function LoginDialog({open, closeModal, magicLink}: Props) {
   const isMobile = useIsMobile();
   return (
     <Dialog
@@ -55,11 +39,7 @@ export default function ProfileScreen({open, closeModal, magicLink}: Props) {
         <Stack alignItems="center" gap={4}>
           <XButton onClick={closeModal} />
           <OurWordmark />
-          {/* <Divider /> */}
-          <ProfileScreenContents
-            closeModal={closeModal}
-            magicLink={magicLink}
-          />
+          <LoginFlow magicLink={magicLink} onDone={closeModal} />
         </Stack>
       </Card>
     </Dialog>

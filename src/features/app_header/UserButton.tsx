@@ -1,60 +1,63 @@
 import {Button, Chip, IconButton} from '@mui/material';
 import * as React from 'react';
-import {useCallback, useState} from 'react';
+import {useState} from 'react';
+import {Link as RouterLink} from 'react-router-dom';
 import UserAvatar from '../../components/userAvatar';
+import {USER_PAGE_URL} from '../../config/GlobalConstants';
 import {useIsMobile} from '../../hooks/useIsMobile';
 import {useOscarAppContext} from '../../providers/AppContext';
+import LoginDialog from '../login/LoginDialog';
 import {getMagicLink} from '../login/magicLink';
-import ProfileScreen from '../userModal/ProfileScreen';
 
+//* Logged out: a Login button that opens the login dialog.
+//* Logged in: your name and avatar, linking to your user page (where you can
+//* edit your profile).
 export default function UserButton(): React.ReactElement {
-  // hooks
-  const {activeUserId, activeUsername} = useOscarAppContext();
+  const {activeUserId, activeUsername, year} = useOscarAppContext();
   const isLoggedIn = activeUserId !== null;
   //* Arriving from a login email's link opens the login dialog with the code filled in.
   const [magicLink] = useState(() => (isLoggedIn ? null : getMagicLink()));
-  const [isProfileOpen, setIsProfileOpen] = useState(magicLink !== null);
+  const [isLoginOpen, setIsLoginOpen] = useState(magicLink !== null);
   const isMobile = useIsMobile();
 
-  const closeProfile = useCallback(() => {
-    setIsProfileOpen(false);
-  }, []);
-  const openProfile = useCallback(() => {
-    setIsProfileOpen(true);
-  }, []);
   if (!isLoggedIn) {
     return (
       <>
-        <Button onClick={openProfile} sx={{mr: 1}} variant="contained">
+        <Button
+          onClick={() => setIsLoginOpen(true)}
+          sx={{mr: 1}}
+          variant="contained">
           Login
         </Button>
-        <ProfileScreen
-          closeModal={closeProfile}
+        <LoginDialog
+          closeModal={() => setIsLoginOpen(false)}
           magicLink={magicLink}
-          open={isProfileOpen}
+          open={isLoginOpen}
         />
       </>
     );
-  } else {
-    const avatar = (
-      <UserAvatar userId={activeUserId} username={activeUsername ?? ' '} />
-    );
-    return (
-      <div style={{display: 'flex', alignItems: 'center'}}>
-        {isMobile ? (
-          <IconButton color="secondary" onClick={openProfile}>
-            {avatar}
-          </IconButton>
-        ) : (
-          <Chip
-            avatar={avatar}
-            color="secondary"
-            label={activeUsername}
-            onClick={openProfile}
-          />
-        )}
-        <ProfileScreen closeModal={closeProfile} open={isProfileOpen} />
-      </div>
-    );
   }
+  const profileUrl = `/${USER_PAGE_URL}/${year}/${activeUserId}`;
+  const avatar = (
+    <UserAvatar userId={activeUserId} username={activeUsername ?? ' '} />
+  );
+  return isMobile ? (
+    <IconButton
+      aria-label="Your profile"
+      color="secondary"
+      component={RouterLink}
+      to={profileUrl}>
+      {avatar}
+    </IconButton>
+  ) : (
+    <Chip
+      aria-label="Your profile"
+      avatar={avatar}
+      clickable
+      color="secondary"
+      component={RouterLink}
+      label={activeUsername}
+      to={profileUrl}
+    />
+  );
 }

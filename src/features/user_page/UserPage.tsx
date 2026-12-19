@@ -28,7 +28,7 @@ import {Movie, User} from '../../types/APIDataSchema';
 import {grouping_display_names} from '../../types/Enums';
 import {getCategoryIcon, getGroupingColor} from '../../utils/CategoryMetadata';
 import PosterImage from '../movie_info/common/PosterImage';
-import ProfileScreen from '../userModal/ProfileScreen';
+import EditProfileDialog from '../userModal/EditProfileDialog';
 import {
   GroupProgress,
   Tally,
@@ -119,8 +119,8 @@ function UserHeaderCard({user}: Props): React.ReactElement {
                 variant="outlined">
                 Edit profile
               </Button>
-              <ProfileScreen
-                closeModal={() => {
+              <EditProfileDialog
+                onClose={() => {
                   setIsEditOpen(false);
                 }}
                 open={isEditOpen}
