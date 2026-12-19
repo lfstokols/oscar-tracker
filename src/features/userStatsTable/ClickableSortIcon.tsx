@@ -10,15 +10,12 @@ export default function ClickableSortIcon({
   onSelect: () => void;
 }) {
   const [isHovered, setIsHovered] = useState(false);
-  // const isHidden = !(isSelected || isHovered);
   return (
     <IconButton
       disabled={isSelected}
       onClick={onSelect}
       onMouseLeave={() => setIsHovered(false)}
-      onMouseOver={() => setIsHovered(true)}
-      //   style={{visibility: isHidden ? 'hidden' : 'visible'}}
-    >
+      onMouseOver={() => setIsHovered(true)}>
       <ArrowUpward color={isSelected || isHovered ? 'primary' : 'disabled'} />
     </IconButton>
   );

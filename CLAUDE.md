@@ -178,5 +178,4 @@ Prettier check, Vite build, Ruff lint + format check, Pyright, and `alembic upgr
   only `sudo systemctl start|stop|restart oscar-tracker[-beta]`.
 
 ### Remaining cleanup
-- `requirements.txt` is legacy (Flask/gunicorn); Poetry is the source of truth everywhere.
 - Old releases are never pruned (~25 in `releases/`).

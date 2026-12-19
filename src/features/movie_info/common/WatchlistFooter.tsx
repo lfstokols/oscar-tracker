@@ -66,7 +66,6 @@ function OtherUsersWatchSummaryItem({
   color: 'seen' | 'todo';
   text: string;
 }): React.ReactElement {
-  // const numberText = <Typography color = {color} >{count}</Typography>;
   const chip = (
     <Chip
       color={color}

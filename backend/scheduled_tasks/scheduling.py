@@ -59,13 +59,4 @@ def backup_database():
     source_db.close()
     backup_db.close()
 
-    # # * Copy all files from database directory to backup directory
-    # for file in Database_Path.glob("**/*"):
-    #     if file.is_file():
-    #         # * Preserve directory structure in backup
-    #         relative_path = file.relative_to(Database_Path)
-    #         backup_path = backup_dir / relative_path
-    #         backup_path.parent.mkdir(parents=True, exist_ok=True)
-    #         shutil.copy2(file, backup_path)
-
     logging.info(f"Database backed up to {backup_db_filepath}")

@@ -25,10 +25,6 @@ class APIArgumentError(Exception):
         super().__init__(self.message)
 
 
-# def no_year_response():
-#     return (jsonify({"error": "No year provided"}), 422)
-
-
 class YearError(APIArgumentError):
     def __init__(self, location: str = "query params"):
         message = "No year provided in API call"
@@ -82,64 +78,6 @@ def catch_file_locked_error(
             )
             return LockedFileResponse
         raise
-
-
-# def handle_errors(func):
-#     @wraps(func)
-#     def wrapper(*args, **kwargs):
-#         try:
-#             return func(*args, **kwargs)
-#         except OperationalError as e:
-#             if "database is locked" in str(e):
-#                 logging.warning(
-#                     f"Locked database [SQLITE_BUSY]: {func.__name__}({args}, {kwargs}) failed at {time.time()}"
-#                 )
-#                 return LockedFileResponse
-#         except OSError as e:
-#             if e.errno == 13:
-#                 logging.warning(
-#                     f"Locked file [Errno 13]: {func.__name__}({args}, {kwargs}) failed at {time.time()}"
-#                 )
-#                 return LockedFileResponse
-#         except ValidationError as e:
-#             logging.error(
-#                 f"Pydantic validation failed in {func.__name__}({args}, {kwargs}):\n {pformat(e.errors())}"
-#             )
-#             return (
-#                 {"error": "Pydantic validation failed", "message": str(e)},
-#                 env.PYDANTIC_ERROR_STATUS_CODE,
-#             )
-#         except APIArgumentError as e:
-#             logging.warning(
-#                 f"APIArgumentError: {e.message}",
-#                 f"Missing data: {e.missing_data}",
-#                 f"Malformed data: {e.malformed_data}",
-#             )
-
-#             response = Response()
-#             body = {
-#                 "error": e.message,
-#                 "missing_data": e.missing_data,
-#                 "malformed_data": e.malformed_data,
-#             }
-#             response.status_code = 422
-#             if g.should_delete_cookie:
-#                 logging.info(
-#                     f"Deleting malformed activeUserId cookie. Active user id was <{g.get('initial_user_id_value')}>"
-#                 )
-#                 response.delete_cookie("activeUserId")
-#                 body["message"] = "Invalid activeUserId in cookie was deleted."
-#             response.body = body
-#             return response
-
-#         except Exception as e:
-#             logging.error(
-#                 f"Request yielded uncaught error while running {func.__name__}({args}, {kwargs})"
-#             )
-#             logging.error(f"Error of type {type(e)} with message {e}")
-#             raise
-
-#     return wrapper
 
 
 def apply_error_handling(app: FastAPI):

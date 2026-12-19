@@ -2,6 +2,11 @@
 //* I just set it to a little over a year to be safe, whatever
 export const EXPIRATION_DAYS = 400;
 
+//* How long the active userId and username may disagree before we warn,
+//*   allowing time for the user list to arrive and sync them
+export const USERNAME_SYNC_LIMIT_ON_LOAD_MS = 1000;
+export const USERNAME_SYNC_LIMIT_ON_SWITCH_MS = 500;
+
 //* Default time to diplay notification toast
 export const DEFAULT_HIDE_DURATION_MS = 4000; // 4 seconds
 

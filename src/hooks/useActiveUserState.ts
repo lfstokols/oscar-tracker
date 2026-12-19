@@ -1,7 +1,12 @@
 import {QueryClient, useQueryClient} from '@tanstack/react-query';
 import Cookies from 'js-cookie';
 import {useEffect, useState} from 'react';
-import {COOKIE_NULL_VALUE, EXPIRATION_DAYS} from '../config/GlobalConstants';
+import {
+  COOKIE_NULL_VALUE,
+  EXPIRATION_DAYS,
+  USERNAME_SYNC_LIMIT_ON_LOAD_MS,
+  USERNAME_SYNC_LIMIT_ON_SWITCH_MS,
+} from '../config/GlobalConstants';
 import {
   NotificationsDispatch,
   useNotifications,
@@ -40,7 +45,6 @@ export default function useActiveUserState(): [
     defaultUsername,
   );
   //* Set a promise to check the username and userId are consistent with each other
-  const TIME_LIMIT = 1000; // TODO - Make this a config variable
   const notifications = useNotifications();
 
   useEffect(() => {
@@ -55,7 +59,7 @@ export default function useActiveUserState(): [
           EXPIRATION_DAYS,
           notifications,
           timeStamp,
-          TIME_LIMIT,
+          USERNAME_SYNC_LIMIT_ON_LOAD_MS,
         ),
       )
       .catch(error => {
@@ -93,10 +97,6 @@ function useUpgradeSetActiveUserId(
       expires: EXPIRATION_DAYS,
     });
 
-    const TIME_LIMIT = 500; //* milliseconds
-    //* Adjust as needed, this is the allowable delay between setting
-    //* the userId and the username without showing an error
-
     queryClient
       .ensureQueryData(userOptions())
       .then(
@@ -107,7 +107,7 @@ function useUpgradeSetActiveUserId(
           EXPIRATION_DAYS,
           notifications,
           timeStamp,
-          TIME_LIMIT,
+          USERNAME_SYNC_LIMIT_ON_SWITCH_MS,
         ),
       )
       .catch(error => {

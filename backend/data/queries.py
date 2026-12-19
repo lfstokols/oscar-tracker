@@ -220,7 +220,6 @@ def get_category_completion_dict(
         .select_from(Nomination)
         .outerjoin(Category)
         .where(Nomination.year == year)
-        # .group_by(Nomination.movie_id)
         .subquery()
     )
 
@@ -260,13 +259,7 @@ def get_category_completion_dict(
         seen_data = result_to_dict(seen_result)
         todo_data = result_to_dict(todo_result)
         total_data = result_to_dict(total_result)
-
-        # seen_intermediate = session.execute(seen_watchlist.select())
-        # todo_intermediate = session.execute(todo_watchlist.select())
-        # total_intermediate = session.execute(all_movies.select())
-        # relevant_movie_data_intermediate = session.execute(relevant_movie_data.select())
     return format_category_completion_dict(seen_data, todo_data, total_data)
-    # return seen_data, todo_data, total_data
 
 
 type _CategoryCompletionDict = dict[CategoryCompletionKey | Literal["id"], int]

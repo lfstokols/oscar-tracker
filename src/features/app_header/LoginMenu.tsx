@@ -6,7 +6,6 @@ import * as React from 'react';
 import {ErrorBoundary} from 'react-error-boundary';
 import {userOptions} from '../../hooks/dataOptions';
 import {useOscarAppContext} from '../../providers/AppContext';
-// import {useMyUsers} from '../hooks/useMyQuery';
 
 type Props = {
   anchorEl: HTMLElement | null;
@@ -42,11 +41,7 @@ export default function LoginMenu({
           handleMenuClose();
           signupOpener();
         }}>
-        <Button
-          // onClick={signupOpener}
-          size="small"
-          sx={{mr: 1}}
-          variant="outlined">
+        <Button size="small" sx={{mr: 1}} variant="outlined">
           Sign Up
         </Button>
       </MenuItem>

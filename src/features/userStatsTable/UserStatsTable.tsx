@@ -25,10 +25,8 @@ import {
 import {useOscarAppContext} from '../../providers/AppContext';
 import {UserStats} from '../../types/APIDataSchema';
 import {getUsernameFromId} from '../../utils/dataSelectors';
-// import {TODO_COLOR} from '../../config/StyleChoices';
 import {enumToBool} from '../category_completion_table/utils';
 import {ColumnLabels, Hypotheticality} from './Enums';
-// import {useIsMobile} from '../../hooks/useIsMobile';
 
 const disabledCombinations: {
   column_label: ColumnLabels;
@@ -66,7 +64,6 @@ export default function UserStatsTable({
   const numMoviesShort = NUM_SHORT_CATEGORIES * NUM_SHORT_FILMS_PER_CATEGORY;
   const numMoviesFeature = numMoviesTotal - numMoviesShort;
   const numMultinomTotal = movieList.filter(movie => movie.numNoms > 1).length;
-  // const isMobile = useIsMobile();
   const [sortByIndex, setSortByIndex] = useState(0);
 
   if (checkDisabledCombination(sortByIndex, hypotheticality)) {
@@ -193,7 +190,6 @@ export default function UserStatsTable({
                         position: 'absolute',
                         left: '95%',
                       }}
-                      // hideSortIcon={true}
                     />
                   }
                   text={column.title}
@@ -292,36 +288,6 @@ function minutesToHours(minutes: number | null): string {
 function formatNumber(number: number): string {
   return number.toString().padStart(2, '0');
 }
-
-// function ColoredColumnHeader({
-//   title,
-//   planned,
-//   watchtime,
-//   icon,
-// }: {
-//   title: string;
-//   planned: boolean;
-//   watchtime: boolean;
-//   icon?: React.ReactElement;
-// }): React.ReactElement {
-//   const subtext = watchtime
-//     ? planned
-//       ? 'remaining'
-//       : 'completed'
-//     : planned
-//     ? 'planned'
-//     : undefined;
-//   return (
-//     <TableHeaderCell
-//       text={title}
-//       // subtext={subtext}
-//       sx={{
-//         color: planned ? TODO_COLOR : 'inherit',
-//       }}
-//       icon={icon}
-//     />
-//   );
-// }
 
 function sortUsers(users: User[], userStats: UserStats[]): User[] {
   return users.sort((a, b) => {
