@@ -2,43 +2,23 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from '@tanstack/react-query';
+import {useSuspenseQuery} from '@tanstack/react-query';
 import * as React from 'react';
-import {z} from 'zod';
 import {myUserDataOptions} from '../../../hooks/dataOptions';
-import {
-  onMutateError,
-  updateCacheOnSuccess,
-  updateUserMutationFn,
-} from '../../../hooks/mutationOptions';
 import {useOscarAppContext} from '../../../providers/AppContext';
-import {useNotifications} from '../../../providers/NotificationContext';
-import {MyUserDataSchema} from '../../../types/APIDataSchema';
 import UserDataField from '../UserDataField';
+import useUpdateUserMutation, {
+  UpdateUserMutation,
+} from '../useUpdateUserMutation';
 import LetterboxdSearchBar from './SearchBar';
 
 export default function LetterboxdField() {
-  const queryClient = useQueryClient();
-  const notifications = useNotifications();
   const {activeUserId} = useOscarAppContext();
   if (activeUserId === null)
     throw new Error('Loading Letterboxd field with no active user. How?');
-  const mutation = useMutation({
-    mutationFn: updateUserMutationFn(),
-    onSuccess: updateCacheOnSuccess(
-      myUserDataOptions(activeUserId).queryKey,
-      MyUserDataSchema.parse,
-      queryClient,
-    ),
-    onError: onMutateError(
-      'Failed to update letterboxd username.',
-      notifications,
-    ),
-  });
+  const mutation = useUpdateUserMutation(
+    'Failed to update letterboxd username.',
+  );
   const {data} = useSuspenseQuery(myUserDataOptions(activeUserId));
 
   return (
@@ -62,13 +42,7 @@ function EditableLetterboxdField({
   onCancel,
 }: {
   activeUserId: UserId;
-  mutation: ReturnType<
-    typeof useMutation<
-      Response,
-      unknown,
-      Partial<z.input<typeof MyUserDataSchema>>
-    >
-  >;
+  mutation: UpdateUserMutation;
   onCancel: () => void;
 }): React.ReactNode {
   const [letterboxdId, setLetterboxdId] = React.useState<string | null>(null);

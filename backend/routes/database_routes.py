@@ -24,6 +24,7 @@ from backend.types.api_schemas import (
     api_NewWatchlistRequest,
     api_NextKeyDate,
     api_Nom,
+    api_UpdateUserRequest,
     api_User,
     api_UserStats,
     api_WatchNotice,
@@ -116,10 +117,12 @@ async def serve_users_POST(
 @router.put("/users", response_model=api_MyUserData)
 # * (PUT means update a user's info)
 async def serve_users_PUT(
-    userId: parser.ActiveUserID, body: api_MyUserData
+    userId: parser.ActiveUserID, body: api_UpdateUserRequest
 ) -> dict[str, Primitive]:
-    # * Expects any dictionary of user data
-    mu.update_user(userId, body.model_dump())
+    # * Only the fields actually sent are updated
+    new_data = body.model_dump(exclude_unset=True)
+    if new_data:
+        mu.update_user(userId, new_data)
     newState = await qu.get_my_user_data(userId)
     return newState
 
