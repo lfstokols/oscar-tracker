@@ -29,6 +29,7 @@ export enum Endpoints {
   users = 'users',
   myUserData = 'users/my_data',
   userProfile = 'users/profile',
+  preferences = 'users/preferences',
   nominations = 'nominations',
   categories = 'categories',
   watchlist = 'watchlist',

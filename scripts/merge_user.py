@@ -24,7 +24,7 @@ sys.path.insert(0, os.environ["ROOT_DIR"])
 import sqlalchemy as sa  # noqa: E402
 
 from backend.data.db_connections import Session  # noqa: E402
-from backend.data.db_schema import User, Watchnotice  # noqa: E402
+from backend.data.db_schema import User, WatchEvent, Watchnotice  # noqa: E402
 
 
 def main() -> int:
@@ -83,11 +83,23 @@ def main() -> int:
                 )
                 .values(user_id=new.user_id)
             )
+            # Their history moves with them.
+            _ = session.execute(
+                sa.update(WatchEvent)
+                .where(
+                    WatchEvent.user_id == old.user_id,
+                    WatchEvent.movie_id.in_([r.movie_id for r in to_move]),
+                )
+                .values(user_id=new.user_id)
+            )
         if copy_letterboxd:
             new.letterboxd = old.letterboxd
         if args.delete_old:
             _ = session.execute(
                 sa.delete(Watchnotice).where(Watchnotice.user_id == old.user_id)
+            )
+            _ = session.execute(
+                sa.delete(WatchEvent).where(WatchEvent.user_id == old.user_id)
             )
             session.delete(old)
         session.commit()

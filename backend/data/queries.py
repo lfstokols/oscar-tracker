@@ -3,13 +3,12 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, cast
 
-import httpx
 import sqlalchemy as sa
-from bs4 import BeautifulSoup, Tag
 from sqlalchemy.orm import selectinload
 from typing_extensions import Literal
 
 import backend.data.derived_values as dv
+from backend.access_external.letterboxd import get_avatar
 from backend.data.db_connections import Session
 from backend.data.db_schema import (
     Category,
@@ -20,8 +19,14 @@ from backend.data.db_schema import (
     Watchnotice,
 )
 from backend.data.utils import result_to_dict
-from backend.types.api_schemas import CategoryCompletionKey, MovieID, UserID, countTypes
-from backend.types.my_types import Grouping, WatchStatus
+from backend.types.api_schemas import (
+    CategoryCompletionKey,
+    MovieID,
+    UserID,
+    api_Preferences,
+    countTypes,
+)
+from backend.types.my_types import Grouping, KeyDateKind, WatchStatus
 
 
 def get_number_of_movies(year: int, shortsIsOne: bool = False) -> int:
@@ -77,6 +82,20 @@ def get_users(idList: list[UserID] | None = None) -> list[dict[str, Any]]:
         return result_to_dict(result)
 
 
+def get_stored_preferences(userId: UserID) -> api_Preferences | None:
+    """The user's saved preferences, or None if they have never saved any."""
+    with Session() as session:
+        stored = session.execute(
+            sa.select(User.preferences).where(User.user_id == userId)
+        ).scalar()
+    return api_Preferences.model_validate(stored) if stored is not None else None
+
+
+def get_preferences(userId: UserID) -> api_Preferences:
+    """The user's preferences, with defaults for anything never saved."""
+    return get_stored_preferences(userId) or api_Preferences()
+
+
 async def get_my_user_data(userId: UserID) -> dict[str, Any]:
     query = sa.select(
         User.user_id.label("id"),
@@ -125,29 +144,9 @@ async def get_user_profile(userId: UserID) -> dict[str, Any]:
 
 
 async def get_user_propic(letterboxd_username: str | None) -> str | None:
-    if letterboxd_username is None:
+    if not letterboxd_username:
         return None
-    try:
-        # Get the user's letterboxd profile page
-        url = f"https://letterboxd.com/{letterboxd_username}/"
-        async with httpx.AsyncClient() as client:
-            response = (await client.get(url)).raise_for_status()
-        # Parse the HTML
-        soup = BeautifulSoup(response.text, "html.parser")
-        # Find the avatar image
-        avatar = soup.find("div", class_="profile-avatar")
-        avatar = avatar.find("img") if avatar else None
-        if (
-            avatar
-            and isinstance(avatar, Tag)
-            and hasattr(avatar, "attrs")
-            and "src" in avatar.attrs
-        ):
-            return avatar.attrs["src"]
-        return None
-    except (httpx.HTTPStatusError, AttributeError) as e:
-        logging.error(f"Error getting user propic for {letterboxd_username}: {e}")
-        return None
+    return await get_avatar(letterboxd_username)
 
 
 def get_category_completion_dict(
@@ -415,6 +414,19 @@ def get_years() -> list[int]:
     with Session() as session:
         result = session.execute(sa.select(Nomination.year).distinct())
         return [year for (year,) in result]
+
+
+def get_key_date(year: int, kind: KeyDateKind) -> datetime | None:
+    """When the nominations or ceremony for film year `year` happen (both fall in
+    calendar year `year` + 1), or None if no key date of that kind is set."""
+    start, end = datetime(year + 1, 1, 1), datetime(year + 2, 1, 1)
+    with Session() as session:
+        return session.execute(
+            sa.select(KeyDates.timestamp)
+            .where(KeyDates.kind == kind.value)
+            .where(KeyDates.timestamp >= start, KeyDates.timestamp < end)
+            .order_by(KeyDates.timestamp)
+        ).scalar()
 
 
 def get_key_dates() -> Sequence[tuple[datetime, str]]:

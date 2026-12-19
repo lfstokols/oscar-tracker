@@ -1,67 +1,90 @@
-import {useState} from 'react';
+import {useQuery, useQueryClient} from '@tanstack/react-query';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {DEFAULT_PREFERENCES} from '../config/GlobalConstants';
-import {warnToConsole} from '../utils/Logger';
-import {isKeyInObject, objectKeys} from '../utils/objectUtils';
+import {PreferencesSchema} from '../types/APIDataSchema';
+import {errorToConsole, warnToConsole} from '../utils/Logger';
+import {preferencesOptions} from './dataOptions';
+import {putPreferences} from './mutationOptions';
 
-export default function usePreferencesState(): [
-  Preferences,
-  (pref: Preferences) => void,
-] {
-  const [preferences, setPreferences] = useState<Preferences>(
+//* Preferences live on the server for a logged-in user, with localStorage as a
+//* copy that is shown instantly at startup and used while logged out.
+//* The first time an account loads preferences and the server has none, this
+//* browser's localStorage copy is uploaded, carrying over settings from before
+//* preferences moved to the server. From then on the server's copy wins.
+export default function usePreferencesState(
+  activeUserId: UserId | null,
+): [Preferences, (pref: Preferences) => void] {
+  const queryClient = useQueryClient();
+  const [preferences, setPreferencesState] = useState<Preferences>(() =>
     getPreferenceStateAtStartup(DEFAULT_PREFERENCES),
   );
+  const {data: stored} = useQuery(preferencesOptions(activeUserId));
 
-  //* Set a new version of setPreferences that also updates the localStorage
-  const newSetPreferences = upgradeSetPreferences(setPreferences);
+  //* The upload below must send what's on screen at that moment, without
+  //* re-running the effect every time preferences change.
+  const latest = useRef(preferences);
+  latest.current = preferences;
 
-  return [preferences, newSetPreferences];
+  useEffect(() => {
+    if (activeUserId === null || stored === undefined) {
+      return;
+    }
+    const queryKey = preferencesOptions(activeUserId).queryKey;
+    if (stored === null) {
+      putPreferences(latest.current)
+        .then(saved => queryClient.setQueryData(queryKey, saved))
+        .catch(errorToConsole);
+      return;
+    }
+    setPreferencesState(stored);
+    saveLocally(stored);
+  }, [activeUserId, stored, queryClient]);
+
+  const setPreferences = useCallback(
+    (pref: Preferences) => {
+      setPreferencesState(pref);
+      saveLocally(pref);
+      if (activeUserId === null) {
+        return;
+      }
+      const queryKey = preferencesOptions(activeUserId).queryKey;
+      //* Cancel an in-flight fetch and cache the new value now, so an older
+      //* server response can't land afterwards and undo this change.
+      void queryClient.cancelQueries({queryKey});
+      queryClient.setQueryData(queryKey, pref);
+      putPreferences(pref)
+        .then(saved => queryClient.setQueryData(queryKey, saved))
+        .catch((error: unknown) => {
+          //* Refetching puts the server's copy back on screen, so the page
+          //* doesn't show a setting that wasn't saved.
+          errorToConsole(error);
+          void queryClient.invalidateQueries({queryKey});
+        });
+    },
+    [activeUserId, queryClient],
+  );
+
+  return [preferences, setPreferences];
 }
 
-//* Returns a new version of setPreferences that also updates the localStorage
-//* Similar in spirit to useUpgradeSetActiveUserId, but it should be simpler
-//* because it doesn't need to coordinate with any backend data
-function upgradeSetPreferences(
-  setPreferences: (pref: Preferences) => void,
-): (pref: Preferences) => void {
-  return (pref: Preferences) => {
-    setPreferences(pref);
-    localStorage.setItem('preferences', JSON.stringify(pref));
-  };
+function saveLocally(pref: Preferences): void {
+  localStorage.setItem('preferences', JSON.stringify(pref));
 }
 
 function getPreferenceStateAtStartup(
   defaultPreferences: Preferences,
 ): Preferences {
-  const preferences = localStorage.getItem('preferences');
-  if (!preferences) {
+  const saved = localStorage.getItem('preferences');
+  if (!saved) {
     return defaultPreferences;
   }
-
-  const storedValsUnsafe = JSON.parse(preferences) as unknown;
-  const storedVals =
-    storedValsUnsafe != null && typeof storedValsUnsafe === 'object'
-      ? storedValsUnsafe
-      : {};
-
-  if (!objectKeys(storedVals).every(key => key in defaultPreferences)) {
-    const actual = objectKeys(storedVals).join(', ');
-    const expected = objectKeys(defaultPreferences).join(', ');
+  try {
+    //* Missing keys take their defaults; unknown keys are dropped.
+    return PreferencesSchema.parse(JSON.parse(saved));
+  } catch (error) {
     warnToConsole(
-      `The preferences in localStorage are invalid. \n
-        They are labeled {${actual}} \n
-        but I was expecting {${expected}}.`,
+      `The preferences in localStorage are invalid, using defaults: ${String(error)}`,
     );
     return defaultPreferences;
   }
-
-  const bestGuess = Object.fromEntries(
-    objectKeys(defaultPreferences).map(key => {
-      if (isKeyInObject(key, storedVals)) {
-        return [key, storedVals[key]];
-      }
-      return [key, defaultPreferences[key]];
-    }),
-  ) as Preferences;
-
-  return bestGuess;
 }

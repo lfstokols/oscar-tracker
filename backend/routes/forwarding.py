@@ -1,13 +1,12 @@
-import asyncio
 from typing import Any, Literal
 
-import cloudscraper
 import httpx
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
 import backend.utils.env_reader as env
 from backend.access_external.get_links import get_Imdb, get_justwatch
+from backend.access_external.letterboxd import LetterboxdMember, search_members
 from backend.data.db_connections import Session
 from backend.data.db_schema import Movie
 from backend.routing_lib.error_handling import APIArgumentError
@@ -21,29 +20,14 @@ TMDB_HEADERS = {
 
 router = APIRouter()
 
-# Reusable cloudscraper instance for Cloudflare-protected sites
-_letterboxd_scraper = cloudscraper.create_scraper()
-
-
-def _fetch_letterboxd(url: str) -> str:
-    """Synchronous fetch using cloudscraper to bypass Cloudflare."""
-    response = _letterboxd_scraper.get(url)
-    response.raise_for_status()
-    return response.text
-
 
 @router.get("/letterboxd/search")
-async def serve_letterboxd_search(searchTerm: str) -> HTMLResponse:
+async def serve_letterboxd_search(searchTerm: str) -> list[LetterboxdMember]:
     """
-    Just a proxy for letterboxd.com search
-    The search term is passed as a query parameter,
-    and the results from letterboxd.com/s/search/members/<search_term>
-    are returned.
-    The results come in as html and are returned as html.
+    Search Letterboxd members by name or username, via Letterboxd's API.
+    Returns [{username, displayName, avatar}].
     """
-    url = f"https://letterboxd.com/s/search/members/{searchTerm}"
-    html = await asyncio.to_thread(_fetch_letterboxd, url)
-    return HTMLResponse(content=html)
+    return await search_members(searchTerm)
 
 
 @router.get("/get_link")

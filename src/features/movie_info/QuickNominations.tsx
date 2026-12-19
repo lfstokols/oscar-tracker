@@ -1,4 +1,4 @@
-import {Stack, Typography} from '@mui/material';
+import {Box, Stack, Typography} from '@mui/material';
 import {useSuspenseQueries} from '@tanstack/react-query';
 import {ClickableTooltip} from '../../components/ClickableTooltip';
 import {categoryOptions, nomOptions} from '../../hooks/dataOptions';
@@ -7,6 +7,8 @@ import {Movie} from '../../types/APIDataSchema';
 import {CategoryType} from '../../types/Enums';
 import {getCategoryIcon} from '../../utils/CategoryMetadata';
 import {getCategoryFromID} from '../../utils/dataSelectors';
+
+const NOMINATION_ICON_SIZE = 22;
 
 type CategoryWithNote = Category & {
   note: string | null;
@@ -38,18 +40,16 @@ export default function QuickNominations({
     );
 
   return (
-    <Typography variant="subtitle2">
-      <Stack
-        direction="row"
-        flexWrap="wrap"
-        gap={0.5}
-        marginLeft={0.5}
-        marginTop={0.5}>
-        {myNomCategories.map(cat => (
-          <NominationToken key={cat.id + (cat.note ?? '')} category={cat} />
-        ))}
-      </Stack>
-    </Typography>
+    <Stack
+      alignItems="center"
+      direction="row"
+      flexWrap="wrap"
+      gap={0.75}
+      marginTop={0.25}>
+      {myNomCategories.map(cat => (
+        <NominationToken key={cat.id + (cat.note ?? '')} category={cat} />
+      ))}
+    </Stack>
   );
 }
 
@@ -59,7 +59,9 @@ function NominationToken({category}: {category: Category}): React.ReactElement {
   );
   return (
     <ClickableTooltip popup={popupContent}>
-      {getCategoryIcon(category)}
+      <Box sx={{display: 'flex', fontSize: NOMINATION_ICON_SIZE}}>
+        {getCategoryIcon(category)}
+      </Box>
     </ClickableTooltip>
   );
 }

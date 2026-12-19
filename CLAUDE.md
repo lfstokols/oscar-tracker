@@ -62,6 +62,23 @@ Run both servers simultaneously:
 
 The Vite dev server proxies `/api/*` requests to the backend.
 
+### Looking at the running app (screenshots, visual checks)
+```bash
+scripts/dev_up.sh                     # start both servers in the background; prints the URL
+node scripts/screenshot.mjs /home --login carol@example.com   # PNGs in var/screenshots/
+scripts/dev_up.sh --stop              # stop them again
+```
+- `dev_up.sh` works in a worktree too: it gives the worktree its own `.env` on free ports,
+  links the main checkout's `node_modules` and seeds a separate DB, so it never collides with
+  servers running in the main checkout. Logs: `var/logs/dev_up-{backend,frontend}.log`.
+- `screenshot.mjs` defaults to mobile + desktop sizes (`--sizes`, `--full`, `--out`; see
+  its header) and prints any page errors or failed `/api` calls next to each PNG.
+  Read the PNGs to check the result.
+- `--login` logs in as a seeded user (`carol@example.com` or `grace@example.com`) through
+  `scripts/dev_login_code.py`, which mints a code in the local DB (only when `RUN_DEBUG`).
+- Use these rather than the Chrome DevTools MCP browser, which only one session can use at
+  a time, or `google-chrome --headless --screenshot`, which hangs on Vite's dev server.
+
 ## Architecture
 
 ### Backend (backend/)
@@ -97,12 +114,16 @@ The Vite dev server proxies `/api/*` requests to the backend.
   `require_user` / `require_admin`. The JS-set `activeUserId`/`activeUsername` cookies are only a
   display hint the server ignores. Without `RESEND_API_KEY`, codes are printed to the backend log.
   Admins = `ADMIN_EMAILS`; `/admin` and `/api/admin/*` require it.
-- **Preferences**: localStorage
+- **Preferences**: `users.preferences` (JSON, shape `api_Preferences`) for logged-in users, with
+  localStorage as an instant-start copy and the store while logged out (`usePreferencesState`).
+  A new preference needs no migration: add it to `api_Preferences`, `PreferencesSchema` and
+  `DEFAULT_PREFERENCES`. Server code reads them with `qu.get_preferences(user_id)`.
 
 ### API Structure
 Base URL: `/api`
 - `POST /api/auth/request|verify|signup|logout`, `GET /api/auth/me` - Login by emailed code
 - `GET/PUT/DELETE /api/users` - User management (`POST` is admin-only)
+- `GET/PUT /api/users/preferences` - The logged-in user's preferences (`null` until first saved)
 - `GET /api/nominations` - Oscar nominations
 - `GET /api/movies` - Movie listings
 - `GET /api/categories` - Award categories
@@ -113,7 +134,13 @@ Base URL: `/api`
 ### Database
 SQLite with SQLAlchemy ORM. WAL journaling enabled for concurrency.
 - Primary key formats: `usr_XXXXXX`, `mov_XXXXXX`, `cat_XXXX`
-- Main tables: users, movies, nominations, categories, watchnotice
+- Main tables: users, movies, nominations, categories, watchlist (current watch status), key_dates
+- `watch_events`: append-only history of watch-status changes (source manual or letterboxd,
+  `occurred_at` = Letterboxd diary date when known). Change a status only through
+  `mu.set_watch_status`, which writes both tables and skips no-op changes. History starts at
+  the migration that added the table, so older statuses have no events.
+- `key_dates.kind`: `nominations` / `ceremony` / NULL (countdown only); set it in `/admin`.
+  `qu.get_key_date(year, kind)` gives a film year's date (they fall in calendar year + 1).
 
 ## Tech Stack
 

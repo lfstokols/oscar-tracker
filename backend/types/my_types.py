@@ -110,6 +110,21 @@ class WatchStatus(Enum):
     BLANK = "blank"
 
 
+class WatchEventSource(str, Enum):
+    """What changed a watch status (watch_events.source)."""
+
+    MANUAL = "manual"  # the user, in the app
+    LETTERBOXD = "letterboxd"  # the RSS sync
+
+
+class KeyDateKind(str, Enum):
+    """What a key date marks. A key date with no kind is shown in the countdown
+    but has no other meaning to the app."""
+
+    NOMINATIONS = "nominations"
+    CEREMONY = "ceremony"
+
+
 class Grouping(str, Enum):
     BigThree = "big_three"
     Acting = "acting"
@@ -129,6 +144,8 @@ __all__ = [
     "DataFlavor",
     "IDNum",
     "WatchStatus",
+    "WatchEventSource",
+    "KeyDateKind",
     "MovieColumns",
     "DerivedMovieColumns",
     "NomColumns",

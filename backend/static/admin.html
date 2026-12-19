@@ -143,14 +143,16 @@
       if (!date) return;
       const desc = prompt("Description:");
       if (!desc) return;
+      const kind = prompt("Kind: nominations, ceremony, or leave empty for a countdown-only date:", "");
+      if (kind === null) return;
 
       try {
         const res = await fetch('/api/admin/key-dates', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date: date, description: desc })
+          body: JSON.stringify({ date: date, description: desc, kind: kind })
         });
-        if (!res.ok) throw new Error('Create failed');
+        if (!res.ok) throw new Error((await res.json()).detail || 'Create failed');
         // reload data
         loadData();
       } catch (e) {
@@ -229,12 +231,13 @@
           detail.innerHTML = 'Select a movie';
         }
       } else if (currentTab === 'key-dates') {
-        list.innerHTML = '<tr><th>ID</th><th>Date</th><th>Description</th></tr>' +
+        list.innerHTML = '<tr><th>ID</th><th>Date</th><th>Description</th><th>Kind</th></tr>' +
           keyDates.map((k, i) =>
             `<tr class="${selected === i ? 'selected' : ''}" onclick="selectItem(${i})">
               <td>${k.key_date_id}</td>
               <td>${k.timestamp}</td>
               <td>${k.description}</td>
+              <td>${k.kind ?? ''}</td>
             </tr>`
           ).join('');
 
@@ -247,7 +250,9 @@
               <tr><td>ID</td><td>${k.key_date_id}</td></tr>
               <tr><td>Date</td><td class="editable" onclick="editField('date', '${dateStr}')">${k.timestamp}</td></tr>
               <tr><td>Description</td><td class="editable" onclick="editField('description', '${esc(k.description)}')">${k.description}</td></tr>
+              <tr><td>Kind</td><td class="editable" onclick="editField('kind', '${k.kind ?? ''}')">${k.kind ?? '(none: countdown only)'}</td></tr>
             </table>
+            <p>Kind is nominations, ceremony, or empty. The ceremony date is each year's finish line for goals.</p>
           `;
         } else {
           detail.innerHTML = 'Select a key date';
@@ -368,7 +373,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ [field]: sendValue })
         });
-        if (!res.ok) throw new Error('Save failed');
+        if (!res.ok) throw new Error((await res.json()).detail || 'Save failed');
         const updated = await res.json();
         keyDates[selected] = updated;
         document.getElementById('success').textContent = 'Saved!';

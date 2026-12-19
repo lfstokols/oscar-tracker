@@ -39,7 +39,9 @@ export default function AboutPage(): React.ReactElement {
             </Li>
             <Li>
               <b>Your watch history on this site</b>: which nominated films
-              you&apos;ve marked as seen (or plan to see), per Oscar year.
+              you&apos;ve marked as seen (or plan to see), per Oscar year, and
+              when each one changed (for films imported from Letterboxd, the
+              date you logged watching it).
             </Li>
             <Li>
               <b>Login codes</b>, stored only as a one-way hash. They expire
@@ -47,8 +49,9 @@ export default function AboutPage(): React.ReactElement {
             </Li>
           </Bullets>
           <P>
-            Your display preferences (hidden columns, theme options and so on)
-            are kept in your browser&apos;s local storage, not on our server.
+            Your display preferences (hidden columns, highlighting options and
+            so on) are kept in your browser. When you&apos;re logged in we also
+            save them with your account, so they follow you between devices.
           </P>
 
           <H>What other users can see</H>
@@ -62,9 +65,10 @@ export default function AboutPage(): React.ReactElement {
           <P>
             If you add your Letterboxd username, we periodically read your{' '}
             <b>public</b> Letterboxd activity feed (the same RSS feed anyone can
-            open) and mark nominated films you&apos;ve logged as seen. We only
-            read public information. You can remove your Letterboxd username at
-            any time to stop this.
+            open) and mark nominated films you&apos;ve logged as seen. We also
+            use your public Letterboxd profile picture as your picture here. We
+            only read public information. You can remove your Letterboxd
+            username at any time to stop this.
           </P>
 
           <H>Cookies</H>
@@ -86,9 +90,10 @@ export default function AboutPage(): React.ReactElement {
               <b>Oracle Cloud</b> hosts the server and database.
             </Li>
             <Li>
-              Your browser loads fonts from <b>Google Fonts</b> and movie
-              posters from <b>The Movie Database (TMDB)</b>. Those services can
-              see your IP address when your browser requests them.
+              Your browser loads fonts from <b>Google Fonts</b>, movie posters
+              from <b>The Movie Database (TMDB)</b> and profile pictures from{' '}
+              <b>Letterboxd</b>. Those services can see your IP address when
+              your browser requests them.
             </Li>
             <Li>
               Links to <b>JustWatch</b> and <b>IMDb</b> take you to their sites,
@@ -107,9 +112,10 @@ export default function AboutPage(): React.ReactElement {
           <H>Deleting your data</H>
           <P>
             You can delete your account at any time from your profile. Deleting
-            it removes your account, email address, Letterboxd username and
-            watch history from our database. Copies may remain in our database
-            backups for a limited time before they are overwritten.
+            it removes your account, email address, Letterboxd username, saved
+            preferences and watch history from our database. Copies may remain
+            in our database backups for a limited time before they are
+            overwritten.
           </P>
 
           <H>Children</H>

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session as SASession
 from backend.data.db_connections import Session
 from backend.data.db_schema import Category, KeyDates, Movie, Nomination
 from backend.types.api_schemas import CategoryID, MovieID
+from backend.types.my_types import KeyDateKind
 
 router = APIRouter()
 page_router = APIRouter()
@@ -255,6 +256,28 @@ async def get_admin_categories() -> list[dict[str, Any]]:
         ]
 
 
+def _key_date_dict(k: KeyDates) -> dict[str, Any]:
+    return {
+        "key_date_id": k.key_date_id,
+        "timestamp": k.timestamp,
+        "description": k.description,
+        "kind": k.kind,
+    }
+
+
+def _parse_key_date_kind(value: Any) -> str | None:
+    """A KeyDateKind value, or None (sent as null or "") for a plain countdown date."""
+    if value is None or value == "":
+        return None
+    try:
+        return KeyDateKind(value).value
+    except ValueError:
+        allowed = ", ".join(k.value for k in KeyDateKind)
+        raise HTTPException(
+            status_code=400, detail=f"kind must be one of {allowed}, or empty"
+        )
+
+
 @router.get("/key-dates")
 async def get_admin_key_dates() -> list[dict[str, Any]]:
     """Get all key dates for admin editing."""
@@ -264,14 +287,7 @@ async def get_admin_key_dates() -> list[dict[str, Any]]:
             .scalars()
             .all()
         )
-        return [
-            {
-                "key_date_id": k.key_date_id,
-                "timestamp": k.timestamp,
-                "description": k.description,
-            }
-            for k in key_dates
-        ]
+        return [_key_date_dict(k) for k in key_dates]
 
 
 @router.post("/key-dates")
@@ -296,15 +312,15 @@ async def create_admin_key_date(data: dict[str, Any]) -> dict[str, Any]:
             raise HTTPException(status_code=400, detail="Invalid date format")
 
     with Session() as session:
-        new_kd = KeyDates(timestamp=timestamp, description=str(description))
+        new_kd = KeyDates(
+            timestamp=timestamp,
+            description=str(description),
+            kind=_parse_key_date_kind(data.get("kind")),
+        )
         session.add(new_kd)
         session.commit()
         session.refresh(new_kd)
-        return {
-            "key_date_id": new_kd.key_date_id,
-            "timestamp": new_kd.timestamp,
-            "description": new_kd.description,
-        }
+        return _key_date_dict(new_kd)
 
 
 @router.put("/key-dates/{key_date_id}")
@@ -315,6 +331,8 @@ async def update_admin_key_date(
     updates = {}
     if "description" in data:
         updates["description"] = data["description"]
+    if "kind" in data:
+        updates["kind"] = _parse_key_date_kind(data["kind"])
 
     if "date" in data:
         date_str = data["date"]
@@ -341,8 +359,4 @@ async def update_admin_key_date(
         kd = session.execute(
             sa.select(KeyDates).where(KeyDates.key_date_id == key_date_id)
         ).scalar_one()
-        return {
-            "key_date_id": kd.key_date_id,
-            "timestamp": kd.timestamp,
-            "description": kd.description,
-        }
+        return _key_date_dict(kd)

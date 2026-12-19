@@ -4,7 +4,6 @@ import {
   Box,
   Card,
   CardContent,
-  Paper,
   Skeleton,
   Stack,
   SxProps,
@@ -33,7 +32,7 @@ type GenericMovieCardProps = {
   title: string;
   subtitle?: string;
   details: React.ReactElement | React.ReactElement[];
-  metadata?: React.ReactElement[];
+  metadata?: React.ReactElement | React.ReactElement[];
   footer?: React.ReactElement;
   onClick?: () => void;
   borderSx?: SxProps;
@@ -161,7 +160,7 @@ export default function MovieCard({
       details={<QuickNominations movie={movie} />}
       footer={<WatchlistFooter movieId={movie.id} />}
       image={<MoviePoster movie={movie} />}
-      metadata={[metadata]}
+      metadata={metadata}
       onClick={onClick}
       subtitle={movie.subtitle}
       title={movie.mainTitle}
@@ -200,7 +199,7 @@ function InfoBlock({
       )}
       <Stack direction="column" flexWrap="wrap" gap={0.5} useFlexGap>
         <Stack>{extras}</Stack>
-        <Paper elevation={3}>{mainData}</Paper>
+        <Box>{mainData}</Box>
       </Stack>
     </Box>
   );

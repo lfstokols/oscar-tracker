@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
-from typing import override
+from typing import Any, override
 
 import sqlalchemy as sa
 import sqlalchemy.orm as orm
@@ -200,6 +200,9 @@ class User(Base):
     last_letterboxd_check: Mapped[datetime | None] = mapped_column(
         sa.DateTime, nullable=True
     )
+    # The user's settings as JSON (shape: api_Preferences). NULL until their browser
+    # first uploads them; read them with qu.get_preferences, which fills defaults.
+    preferences: Mapped[dict[str, Any] | None] = mapped_column(sa.JSON, nullable=True)
 
     watchnotices = orm.relationship("Watchnotice", back_populates="user", viewonly=True)
 
@@ -416,6 +419,41 @@ class Watchnotice(Base):
     __table_args__ = (Index("idx_watchlist_user", "user_id"),)
 
 
+class WatchEvent(Base):
+    """One change to a user's watch status, appended whenever it changes.
+
+    The watchlist table holds the current state; this is the history behind it,
+    for pace, streaks and the activity feed. It starts empty at this table's
+    migration: statuses set before then have no events.
+    """
+
+    __tablename__ = "watch_events"
+    watch_event_id: Mapped[int] = mapped_column(
+        sa.Integer, primary_key=True, autoincrement=True
+    )
+    user_id: Mapped[UserID] = mapped_column(
+        UserID_SQL, sa.ForeignKey("users.user_id"), nullable=False
+    )
+    movie_id: Mapped[MovieID] = mapped_column(
+        MovieID_SQL, sa.ForeignKey("movies.movie_id"), nullable=False
+    )
+    year: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    old_status: Mapped[WatchStatus] = mapped_column(WatchStatus_SQL, nullable=False)
+    new_status: Mapped[WatchStatus] = mapped_column(WatchStatus_SQL, nullable=False)
+    # When it happened, as best we know. For a Letterboxd import this is the
+    # diary date, which has no time of day: it's stored at noon so it stays on
+    # the same calendar day in any nearby timezone. Otherwise it equals
+    # recorded_at. Both are naive server-local times, like the rest of the app.
+    occurred_at: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False)
+    source: Mapped[str] = mapped_column(sa.String, nullable=False)  # WatchEventSource
+
+    __table_args__ = (
+        Index("idx_watch_events_user_occurred", "user_id", "occurred_at"),
+        Index("idx_watch_events_year", "year"),
+    )
+
+
 class KeyDates(Base):
     __tablename__ = "key_dates"
     key_date_id: Mapped[int] = mapped_column(
@@ -423,6 +461,10 @@ class KeyDates(Base):
     )
     timestamp: Mapped[datetime] = mapped_column(sa.DateTime, nullable=False)
     description: Mapped[str] = mapped_column(sa.String, nullable=True)
+    # A KeyDateKind value, or NULL for a date that only shows in the countdown.
+    # The film year is implied: nominations and the ceremony for film year Y
+    # both fall in calendar year Y + 1.
+    kind: Mapped[str | None] = mapped_column(sa.String, nullable=True)
 
     # Add index on timestamp column
     __table_args__ = (Index("idx_key_dates_timestamp", "timestamp"),)
