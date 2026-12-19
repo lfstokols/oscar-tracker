@@ -2,6 +2,7 @@ import {queryOptions} from '@tanstack/react-query';
 import {z} from 'zod';
 import {API_BASE_URL} from '../config/GlobalConstants';
 import {
+  AuthMeSchema,
   CategoryCompletionSchema,
   CategoryListSchema,
   MovieId,
@@ -49,6 +50,16 @@ export function nomOptions(year: number) {
       {year: year.toString()},
       NomListSchema.parse,
     ),
+    retry: retryFunction,
+  });
+}
+
+// * Login // *
+//* Who the server says is logged in (from the session cookie, which JS can't read).
+export function authMeOptions() {
+  return queryOptions({
+    queryKey: ['auth', 'me'],
+    queryFn: qFunction(Endpoints.authMe, {}, AuthMeSchema.parse),
     retry: retryFunction,
   });
 }

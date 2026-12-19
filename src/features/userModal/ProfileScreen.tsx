@@ -5,25 +5,33 @@ import OurWordmark from '../../components/OurWordmark';
 import XButton from '../../components/XButton';
 import {useIsMobile} from '../../hooks/useIsMobile';
 import {useOscarAppContext} from '../../providers/AppContext';
-import SignUp from './SignupForm';
+import LoginFlow from '../login/LoginFlow';
+import {MagicLink} from '../login/magicLink';
 import UserProfile from './UserProfile';
 
 type Props = {
   open: boolean;
   // setOpen: (open: boolean) => void;
   closeModal: () => void;
+  magicLink?: MagicLink | null;
 };
 
-function ProfileScreenContents({closeModal}: {closeModal: () => void}) {
+function ProfileScreenContents({
+  closeModal,
+  magicLink,
+}: {
+  closeModal: () => void;
+  magicLink?: MagicLink | null;
+}) {
   const {activeUserId} = useOscarAppContext();
   if (!activeUserId) {
-    return <SignUp closer={closeModal} />;
+    return <LoginFlow magicLink={magicLink} onDone={closeModal} />;
   } else {
     return <UserProfile closer={closeModal} />;
   }
 }
 
-export default function ProfileScreen({open, closeModal}: Props) {
+export default function ProfileScreen({open, closeModal, magicLink}: Props) {
   const isMobile = useIsMobile();
   return (
     <Dialog
@@ -48,7 +56,10 @@ export default function ProfileScreen({open, closeModal}: Props) {
           <XButton onClick={closeModal} />
           <OurWordmark />
           {/* <Divider /> */}
-          <ProfileScreenContents closeModal={closeModal} />
+          <ProfileScreenContents
+            closeModal={closeModal}
+            magicLink={magicLink}
+          />
         </Stack>
       </Card>
     </Dialog>

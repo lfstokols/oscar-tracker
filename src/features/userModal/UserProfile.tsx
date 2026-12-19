@@ -46,7 +46,8 @@ type Props = {
 
 export default function UserProfile({closer}: Props) {
   const isMobile = useIsMobile();
-  const {setActiveUserId, activeUserId, activeUsername} = useOscarAppContext();
+  const {setActiveUser, logout, activeUserId, activeUsername} =
+    useOscarAppContext();
   if (!activeUserId || !activeUsername) {
     throw new Error(
       `Opened full user profile, even though activeUserId or activeUsername is null.
@@ -64,17 +65,21 @@ export default function UserProfile({closer}: Props) {
         UserListSchema.parse,
         queryClient,
       );
-      setActiveUserId(null);
+      //* The server logs you out when it deletes the account.
+      setActiveUser(null);
     },
     onError: onMutateError('Failed to delete account', notifications),
   });
   const handleLogout = () => {
-    notifications.show({
-      type: 'success',
-      message: 'Logged out',
-    });
-    setActiveUserId(null);
-    closer();
+    logout()
+      .then(() => {
+        notifications.show({type: 'success', message: 'Logged out'});
+        closer();
+      })
+      .catch((error: unknown) => {
+        errorToConsole(error);
+        notifications.show({type: 'error', message: "Couldn't log out"});
+      });
   };
   const [deleteDialogIsOpen, setDeleteDialogIsOpen] = React.useState(false);
   const handleCloseDeleteDialog = () => {

@@ -2,13 +2,8 @@ import {QueryClient, QueryKey} from '@tanstack/react-query';
 import {z} from 'zod';
 import {API_BASE_URL} from '../config/GlobalConstants';
 import {NotificationsDispatch} from '../providers/NotificationContext';
-import {
-  MyUserDataSchema,
-  UserIdSchema,
-  UserListSchema,
-} from '../types/APIDataSchema';
+import {MyUserDataSchema} from '../types/APIDataSchema';
 import {errorToConsole} from '../utils/Logger';
-import {userOptions} from './dataOptions';
 
 // *
 // * Genera Stuff // *
@@ -49,41 +44,6 @@ export function updateWatchlistMutationFn(movieIds: MovieId[], year: number) {
       body,
       headers: {'Content-Type': 'application/json'},
     });
-  };
-}
-
-// this typecheck won't catch if you put a userId into `data`, but don't do that
-export function addUserMutationFn() {
-  return async ({
-    username,
-    data,
-  }: {
-    username: string;
-    data: Partial<z.input<typeof MyUserDataSchema>>;
-  }) => {
-    const body = JSON.stringify({username, ...data});
-    return await fetch(`${API_BASE_URL}/users`, {
-      method: 'POST',
-      body,
-      headers: {'Content-Type': 'application/json'},
-    });
-  };
-}
-
-export function addUserOnSuccess(
-  queryClient: QueryClient,
-  setActiveUserId: (userId: UserId) => void,
-) {
-  return async (response: Response) => {
-    const typedData = z
-      .object({
-        userId: UserIdSchema,
-        users: UserListSchema,
-      })
-      .parse(await response.json());
-
-    setActiveUserId(typedData.userId);
-    queryClient.setQueryData(userOptions().queryKey, typedData.users);
   };
 }
 

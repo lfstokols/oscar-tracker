@@ -1,12 +1,10 @@
-import logging
 from typing import Annotated, Type, TypeVar, cast
 
 from fastapi import Depends, Request
 
-import backend.data.queries as qu
+from backend.auth.session import require_user
 from backend.routing_lib.error_handling import APIArgumentError, YearError
 from backend.types.api_schemas import UserID
-from backend.types.api_validators import validate_user_id
 
 
 def has_flag(request: Request, arg: str) -> bool:
@@ -20,26 +18,8 @@ def has_flag(request: Request, arg: str) -> bool:
 
 
 def get_active_user_id(request: Request) -> UserID:
-    cookie = request.cookies
-    if "activeUserId" not in cookie:
-        raise APIArgumentError("No active user id", [("activeUserId", "cookie")])
-    active_user_id = cookie["activeUserId"]
-    id, code = validate_user_id(active_user_id)
-    if code != 0:
-        logging.error(
-            f"Got a request to {request.url}[{request.method}] that needs an active user, but value {active_user_id} is invalid"
-        )
-        raise APIArgumentError("Invalid active user id", [("activeUserId", "cookie")])
-    users = qu.get_users()
-    if id not in [user["id"] for user in users]:
-        logging.error(
-            f"Got a request to {request.url}[{request.method}] with active user {active_user_id}, which IS valid per se, but is NOT in my database"
-        )
-        request.state.should_delete_cookie = True
-        raise APIArgumentError(
-            "Invalid active user id (No such user)", [("activeUserId", "cookie")]
-        )
-    return id
+    """The logged-in user, from the signed session. 401 if nobody is logged in."""
+    return require_user(request).user_id
 
 
 ActiveUserID = Annotated[UserID, Depends(get_active_user_id)]

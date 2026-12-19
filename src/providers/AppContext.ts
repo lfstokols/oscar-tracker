@@ -1,12 +1,16 @@
 import * as React from 'react';
 import {useContext} from 'react';
+import {AuthUser} from '../types/APIDataSchema';
 
 export type AppContextValue = Readonly<{
   // selectedTab: AppTabType;
   // setSelectedTab: (tab: AppTabType) => void;
   activeUserId: UserId | null;
   activeUsername: string | null;
-  setActiveUserId: (id: UserId | null) => void;
+  isAdmin: boolean;
+  //* Call after the server has logged someone in (or out); see useActiveUserState.
+  setActiveUser: (user: AuthUser | null) => void;
+  logout: () => Promise<void>;
   preferences: Preferences;
   setPreferences: (pref: Preferences) => void;
   year: number;

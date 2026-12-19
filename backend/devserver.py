@@ -8,12 +8,13 @@ if ROOT_DIR := os.environ.get("ROOT_DIR"):
     sys.path.append(ROOT_DIR)
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from starlette.middleware.sessions import (
     SessionMiddleware as StarletteSessionMiddleware,
 )
 
 import backend.utils.env_reader as env
+from backend.auth.session import require_admin
 from backend.routes.admin_routes import page_router as admin_page_router
 from backend.routes.database_routes import router as oscars_router
 from backend.routing_lib.error_handling import apply_error_handling
@@ -32,6 +33,11 @@ setup_logging(env.LOG_PATH)
 
 DEVSERVER_PORT = env.DEVSERVER_PORT  # ! Gunicorn breaks without this!!!
 logging.info(f"The port should be {DEVSERVER_PORT}.")
+if not env.RESEND_API_KEY and not env.RUN_DEBUG:
+    logging.error(
+        "RESEND_API_KEY is not set: login codes will only be written to the log, "
+        "so nobody can log in."
+    )
 
 
 # Setup scheduler
@@ -52,7 +58,9 @@ app = FastAPI(lifespan=lifespan, redirect_slashes=False)
 
 # Include the API routes
 app.include_router(oscars_router, prefix="/api")
-app.include_router(admin_page_router, prefix="/admin")
+app.include_router(
+    admin_page_router, prefix="/admin", dependencies=[Depends(require_admin)]
+)
 
 
 # Middleware runs in REVERSE order of registration
@@ -61,8 +69,10 @@ app.add_middleware(MySessionMiddleware)
 app.add_middleware(
     StarletteSessionMiddleware,
     secret_key=env.FLASK_SECRET_KEY,
-    max_age=7 * 24 * 60 * 60,  # 7 days
+    # Each response re-sends the cookie, so this is 90 days since last visit.
+    max_age=90 * 24 * 60 * 60,
     same_site="lax",
+    https_only=env.SESSION_COOKIE_SECURE,
 )
 
 
