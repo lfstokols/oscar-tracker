@@ -54,6 +54,3 @@ export const HOME_URL = MOVIES_URL; // Used when you want to return the home pag
 
 //* What to set the cookie as if logged out
 export const COOKIE_NULL_VALUE = 'null';
-
-//* Upcoming Oscar date
-export const UPCOMING_OSCAR_DATE = new Date('2026-03-15T23:00:00Z'); // Idk where to get this from except hardcoding
