@@ -4,7 +4,6 @@ import {
   Box,
   Card,
   CardContent,
-  Paper,
   Skeleton,
   Stack,
   SxProps,
@@ -200,7 +199,7 @@ function InfoBlock({
       )}
       <Stack direction="column" flexWrap="wrap" gap={0.5} useFlexGap>
         <Stack>{extras}</Stack>
-        <Paper elevation={3}>{mainData}</Paper>
+        <Box>{mainData}</Box>
       </Stack>
     </Box>
   );
