@@ -20,7 +20,13 @@ from backend.data.db_schema import (
     Watchnotice,
 )
 from backend.data.utils import result_to_dict
-from backend.types.api_schemas import CategoryCompletionKey, MovieID, UserID, countTypes
+from backend.types.api_schemas import (
+    CategoryCompletionKey,
+    MovieID,
+    UserID,
+    api_Preferences,
+    countTypes,
+)
 from backend.types.my_types import Grouping, WatchStatus
 
 
@@ -75,6 +81,20 @@ def get_users(idList: list[UserID] | None = None) -> list[dict[str, Any]]:
     with Session() as session:
         result = session.execute(query)
         return result_to_dict(result)
+
+
+def get_stored_preferences(userId: UserID) -> api_Preferences | None:
+    """The user's saved preferences, or None if they have never saved any."""
+    with Session() as session:
+        stored = session.execute(
+            sa.select(User.preferences).where(User.user_id == userId)
+        ).scalar()
+    return api_Preferences.model_validate(stored) if stored is not None else None
+
+
+def get_preferences(userId: UserID) -> api_Preferences:
+    """The user's preferences, with defaults for anything never saved."""
+    return get_stored_preferences(userId) or api_Preferences()
 
 
 async def get_my_user_data(userId: UserID) -> dict[str, Any]:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime
-from typing import override
+from typing import Any, override
 
 import sqlalchemy as sa
 import sqlalchemy.orm as orm
@@ -200,6 +200,9 @@ class User(Base):
     last_letterboxd_check: Mapped[datetime | None] = mapped_column(
         sa.DateTime, nullable=True
     )
+    # The user's settings as JSON (shape: api_Preferences). NULL until their browser
+    # first uploads them; read them with qu.get_preferences, which fills defaults.
+    preferences: Mapped[dict[str, Any] | None] = mapped_column(sa.JSON, nullable=True)
 
     watchnotices = orm.relationship("Watchnotice", back_populates="user", viewonly=True)
 

@@ -1,10 +1,9 @@
--- Dev/test seed data. Load with: poetry run python scripts/seed_dev_db.py
 BEGIN TRANSACTION;
 CREATE TABLE alembic_version (
 	version_num VARCHAR(32) NOT NULL, 
 	CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
 );
-INSERT INTO "alembic_version" VALUES('2c719cc4a75f');
+INSERT INTO "alembic_version" VALUES('7c3ad6d60d2d');
 CREATE TABLE "categories" (
 	category_id VARCHAR NOT NULL, 
 	short_name VARCHAR NOT NULL, 
@@ -600,16 +599,16 @@ CREATE TABLE "users" (
 	username VARCHAR NOT NULL, 
 	letterboxd VARCHAR, 
 	email VARCHAR, 
-	last_letterboxd_check DATETIME, 
+	last_letterboxd_check DATETIME, preferences JSON, 
 	PRIMARY KEY (user_id)
 );
-INSERT INTO "users" VALUES('usr_ca512f','Erin',NULL,NULL,NULL);
-INSERT INTO "users" VALUES('usr_3d2982','Carol',NULL,'carol@example.com',NULL);
-INSERT INTO "users" VALUES('usr_0c2093','Alice',NULL,NULL,NULL);
-INSERT INTO "users" VALUES('usr_d4b90b','Frank',NULL,NULL,NULL);
-INSERT INTO "users" VALUES('usr_e2aab4','Grace',NULL,'grace@example.com',NULL);
-INSERT INTO "users" VALUES('usr_2ab061','Bob',NULL,NULL,NULL);
-INSERT INTO "users" VALUES('usr_63836e','Dave',NULL,NULL,NULL);
+INSERT INTO "users" VALUES('usr_ca512f','Erin',NULL,NULL,NULL,NULL);
+INSERT INTO "users" VALUES('usr_3d2982','Carol',NULL,'carol@example.com',NULL,NULL);
+INSERT INTO "users" VALUES('usr_0c2093','Alice',NULL,NULL,NULL,NULL);
+INSERT INTO "users" VALUES('usr_d4b90b','Frank',NULL,NULL,NULL,NULL);
+INSERT INTO "users" VALUES('usr_e2aab4','Grace',NULL,'grace@example.com',NULL,NULL);
+INSERT INTO "users" VALUES('usr_2ab061','Bob',NULL,NULL,NULL,NULL);
+INSERT INTO "users" VALUES('usr_63836e','Dave',NULL,NULL,NULL,NULL);
 CREATE TABLE "watchlist" (
 	year INTEGER NOT NULL, 
 	user_id VARCHAR NOT NULL, 

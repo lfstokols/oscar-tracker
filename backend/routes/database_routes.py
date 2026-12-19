@@ -26,6 +26,7 @@ from backend.types.api_schemas import (
     api_NewWatchlistRequest,
     api_NextKeyDate,
     api_Nom,
+    api_Preferences,
     api_UpdateUserRequest,
     api_User,
     api_UserStats,
@@ -78,6 +79,22 @@ async def serve_users_GET() -> list[dict[str, Primitive]]:
 @router.get("/users/my_data", response_model=api_MyUserData)
 async def serve_my_user_data(userId: parser.ActiveUserID) -> dict[str, Primitive]:
     return await qu.get_my_user_data(userId)
+
+
+@router.get("/users/preferences", response_model=api_Preferences | None)
+async def serve_preferences_GET(userId: parser.ActiveUserID) -> api_Preferences | None:
+    """null means this account has never saved preferences. The browser then
+    uploads the ones it kept in localStorage before preferences lived here."""
+    return qu.get_stored_preferences(userId)
+
+
+@router.put("/users/preferences", response_model=api_Preferences)
+async def serve_preferences_PUT(
+    userId: parser.ActiveUserID, body: api_Preferences
+) -> api_Preferences:
+    """Replace the active user's preferences with the whole object sent."""
+    mu.set_preferences(userId, body)
+    return qu.get_preferences(userId)
 
 
 @router.get("/users/profile", response_model=api_User)

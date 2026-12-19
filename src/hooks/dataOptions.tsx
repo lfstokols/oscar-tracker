@@ -10,6 +10,7 @@ import {
   MyUserDataSchema,
   NextKeyDateSchema,
   NomListSchema,
+  StoredPreferencesSchema,
   UserId,
   UserListSchema,
   UserProfileSchema,
@@ -82,6 +83,22 @@ export function myUserDataOptions(userId: UserId) {
       MyUserDataSchema.parse,
     ),
     retry: retryFunction,
+  });
+}
+
+//* The logged-in user's saved preferences; null if they've never saved any.
+//* Disabled while nobody is logged in.
+export function preferencesOptions(userId: UserId | null) {
+  return queryOptions({
+    queryKey: ['preferences', userId],
+    enabled: userId !== null,
+    queryFn: qFunction(
+      Endpoints.preferences,
+      {},
+      StoredPreferencesSchema.parse,
+    ),
+    retry: retryFunction,
+    staleTime: Infinity,
   });
 }
 
