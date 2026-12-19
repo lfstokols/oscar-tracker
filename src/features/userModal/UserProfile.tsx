@@ -22,8 +22,10 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import * as React from 'react';
+import {Link as RouterLink} from 'react-router-dom';
 import DefaultCatcher from '../../components/LoadScreen';
 import UserAvatar from '../../components/userAvatar';
+import {USER_PAGE_URL} from '../../config/GlobalConstants';
 import {myUserDataOptions, userOptions} from '../../hooks/dataOptions';
 import {
   deleteUserMutationFn,
@@ -47,7 +49,7 @@ type Props = {
 
 export default function UserProfile({closer}: Props) {
   const isMobile = useIsMobile();
-  const {setActiveUser, logout, activeUserId, activeUsername} =
+  const {setActiveUser, logout, activeUserId, activeUsername, year} =
     useOscarAppContext();
   if (!activeUserId || !activeUsername) {
     throw new Error(
@@ -115,6 +117,15 @@ export default function UserProfile({closer}: Props) {
           <LetterboxdField />
         </DefaultCatcher>
       </Box>
+      <Button
+        component={RouterLink}
+        onClick={closer}
+        size="small"
+        sx={{alignSelf: 'center', mt: 1}}
+        to={`/${USER_PAGE_URL}/${year}/${activeUserId}`}
+        variant="outlined">
+        View my page
+      </Button>
       <Divider />
       <Box sx={{display: 'flex', flexDirection: 'column', gap: 2}}>
         <Typography sx={{textAlign: 'center'}}>Preferences:</Typography>
