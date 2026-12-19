@@ -45,6 +45,16 @@ CREATE TABLE key_dates (
 	description VARCHAR, 
 	PRIMARY KEY (key_date_id)
 );
+CREATE TABLE login_codes (
+	login_code_id INTEGER NOT NULL, 
+	email VARCHAR NOT NULL, 
+	code_hash VARCHAR NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	expires_at DATETIME NOT NULL, 
+	attempts INTEGER NOT NULL, 
+	used_at DATETIME, 
+	PRIMARY KEY (login_code_id)
+);
 CREATE TABLE "movies" (
 	movie_id VARCHAR NOT NULL, 
 	year INTEGER NOT NULL, 
@@ -1101,4 +1111,6 @@ CREATE INDEX idx_movies_year ON movies (year);
 CREATE INDEX idx_watchlist_user ON watchlist (user_id);
 CREATE INDEX idx_key_dates_timestamp ON key_dates (timestamp);
 CREATE INDEX idx_nominations_year ON nominations (year);
+CREATE INDEX idx_login_codes_email ON login_codes (email);
+CREATE UNIQUE INDEX idx_users_email ON users (email);
 COMMIT;

@@ -4,8 +4,12 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-if ROOT_DIR := os.environ.get("ROOT_DIR"):
-    sys.path.append(ROOT_DIR)
+# * Make `backend` importable and set ROOT_DIR before importing env_reader,
+# * which requires it, so `python backend/devserver.py` works without either.
+# * A ROOT_DIR set by the caller (prod's asgi.py) wins.
+sys.path.append(str(Path(__file__).parent.parent))
+if "ROOT_DIR" not in os.environ:
+    os.environ["ROOT_DIR"] = str(Path(__file__).parent.parent)
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import Depends, FastAPI
@@ -21,11 +25,6 @@ from backend.routing_lib.error_handling import apply_error_handling
 from backend.routing_lib.user_session import SessionMiddleware as MySessionMiddleware
 from backend.scheduled_tasks.scheduling import register_jobs
 from backend.utils.logging_config import setup_logging
-
-# * Add the project root to the system path
-project_root_directory = Path(__file__).parent.parent
-sys.path.append(str(project_root_directory))
-os.environ["ROOT_DIR"] = str(project_root_directory)
 
 # * Setup logging
 

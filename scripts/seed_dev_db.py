@@ -56,6 +56,8 @@ def main() -> None:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as conn:
         _ = conn.executescript(SEED_FILE.read_text())
+        # Match prod. The dump loads in rollback-journal mode.
+        _ = conn.execute("PRAGMA journal_mode=WAL").fetchone()
     conn.close()
 
     print("Running alembic upgrade head")

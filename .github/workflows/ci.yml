@@ -62,6 +62,12 @@ jobs:
       - name: Type check (errors fail, warnings don't)
         run: poetry run pyright
 
+      # Exactly one migration head, recorded in alembic/HEAD. Two PRs that each
+      # add a migration both edit that file, so the second gets a merge
+      # conflict instead of breaking `alembic upgrade head` on main.
+      - name: Single migration head
+        run: poetry run python scripts/migration_head.py
+
       # Builds a fresh database from the full migration chain, then checks the
       # ORM models match it (i.e. nobody forgot to generate a migration).
       - name: Migrations
