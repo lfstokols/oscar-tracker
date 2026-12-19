@@ -1,4 +1,4 @@
-import {useQuery} from '@tanstack/react-query';
+import {useSuspenseQueries} from '@tanstack/react-query';
 import {useEffect, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {defaultYearOptions, yearsOptions} from './dataOptions';
@@ -6,15 +6,17 @@ import {defaultYearOptions, yearsOptions} from './dataOptions';
 export default function useYearState(): [number, (year: number) => void] {
   const navigate = useNavigate();
   const urlParams = useParams();
-  const {data: dynamicDefaultYear} = useQuery(defaultYearOptions());
-  const {data: availableYears} = useQuery(yearsOptions());
+  //* Suspend (App.tsx has the boundary) until both are known, so `year` is a real
+  //* year from the first render. A placeholder like 0 would fire year=0 queries.
+  const [{data: dynamicDefaultYear}, {data: availableYears}] =
+    useSuspenseQueries({queries: [defaultYearOptions(), yearsOptions()]});
 
   const [year, setYear] = useState<number>(() => {
     const urlYear = parseInt(urlParams.year ?? '');
-    if (urlYear && availableYears?.includes(urlYear)) {
+    if (urlYear && availableYears.includes(urlYear)) {
       return urlYear;
     }
-    return dynamicDefaultYear ?? 0;
+    return dynamicDefaultYear;
   });
 
   //* Set a new version of setYear that also updates the URL
@@ -23,10 +25,10 @@ export default function useYearState(): [number, (year: number) => void] {
   useEffect(() => {
     if (urlParams.year) {
       const parsedYear = parseInt(urlParams.year);
-      if (availableYears?.includes(parsedYear)) {
+      if (availableYears.includes(parsedYear)) {
         setYear(parsedYear);
       }
-    } else if (dynamicDefaultYear) {
+    } else {
       setYear(dynamicDefaultYear);
     }
   }, [urlParams.year, dynamicDefaultYear, availableYears]);
