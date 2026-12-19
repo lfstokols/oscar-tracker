@@ -1,6 +1,9 @@
 import {Avatar, Box, Chip, Typography} from '@mui/material';
 import {Suspense} from 'react';
+import {Link as RouterLink} from 'react-router-dom';
 import UserAvatarWrapper from '../../../components/userAvatar';
+import {USER_PAGE_URL} from '../../../config/GlobalConstants';
+import {useOscarAppContext} from '../../../providers/AppContext';
 import {UserId, UserList} from '../../../types/APIDataSchema';
 import {WatchStatus} from '../../../types/Enums';
 
@@ -58,6 +61,7 @@ export default function UserStatusGroup({
 }
 
 function UserChip({user}: {user: UserList[0]}): React.ReactElement {
+  const {year} = useOscarAppContext();
   return (
     <Chip
       avatar={
@@ -66,9 +70,12 @@ function UserChip({user}: {user: UserList[0]}): React.ReactElement {
           <UserAvatarWrapper userId={user.id} username={user.username} />
         </Suspense>
       }
+      clickable
+      component={RouterLink}
       label={user.username}
       size="small"
       sx={{flexShrink: 0}}
+      to={`/${USER_PAGE_URL}/${year}/${user.id}`}
       variant="outlined"
     />
   );
