@@ -19,6 +19,9 @@ page_router = APIRouter()
 STATIC_DIR = Path(__file__).parent.parent / "static"
 
 
+# Both /admin and /admin/: the app sets redirect_slashes=False, and the nginx
+# configs disagree on whether they forward the trailing slash.
+@page_router.get("", response_class=HTMLResponse)
 @page_router.get("/", response_class=HTMLResponse)
 async def admin_page():
     """Serve the admin HTML page."""
