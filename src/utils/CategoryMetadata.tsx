@@ -1,24 +1,3 @@
-import AlbumIcon from '@mui/icons-material/Album';
-import ArticleIcon from '@mui/icons-material/Article';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import CameraIcon from '@mui/icons-material/Camera';
-import CheckroomIcon from '@mui/icons-material/Checkroom';
-import ContentCutIcon from '@mui/icons-material/ContentCut';
-import DrawIcon from '@mui/icons-material/Draw';
-import EqualizerIcon from '@mui/icons-material/Equalizer';
-import FaceIcon from '@mui/icons-material/Face';
-import MakeupFaceIcon from '@mui/icons-material/Face2';
-import FemaleFaceIcon from '@mui/icons-material/Face3';
-import GroupIcon from '@mui/icons-material/Group';
-import LanguageIcon from '@mui/icons-material/Language';
-import MovieIcon from '@mui/icons-material/Movie';
-import MusicNoteIcon from '@mui/icons-material/MusicNote';
-import SatelliteIcon from '@mui/icons-material/Satellite';
-import StarIcon from '@mui/icons-material/StarRate';
-import DramaIcon from '@mui/icons-material/TheaterComedy';
-import TravelExploreIcon from '@mui/icons-material/TravelExplore';
-import VideoLibraryIcon from '@mui/icons-material/VideoLibrary';
-import SvgIcon from '@mui/material/SvgIcon/SvgIcon';
 import type {SvgIconProps} from '@mui/material/SvgIcon/SvgIcon';
 import countries from '../assets/countries.json';
 import musicVideos from '../assets/musicVideos.json';
@@ -34,6 +13,32 @@ import {
   SHORT_GROUPING_COLOR,
 } from '../config/StyleChoices';
 import {CategoryType, Grouping} from '../types/Enums';
+import {
+  ActorIcon,
+  ActressIcon,
+  AdaptedScreenplayIcon,
+  AnimatedFeatureIcon,
+  AnimatedShortIcon,
+  BestPictureIcon,
+  CastingIcon,
+  CinematographyIcon,
+  CostumeDesignIcon,
+  DirectingIcon,
+  DocumentaryFeatureIcon,
+  DocumentaryShortIcon,
+  FilmEditingIcon,
+  InternationalFeatureIcon,
+  LiveActionShortIcon,
+  MakeupAndHairIcon,
+  OriginalScoreIcon,
+  OriginalScreenplayIcon,
+  OriginalSongIcon,
+  ProductionDesignIcon,
+  SoundIcon,
+  SupportingActorIcon,
+  SupportingActressIcon,
+  VisualEffectsIcon,
+} from './categoryIcons';
 
 const countryCodes: {name: string; flag: string; code: string}[] = countries;
 const songUrls: {title: string; url: string}[] = musicVideos;
@@ -103,64 +108,70 @@ export function getGroupingColor(grouping: Grouping): string {
   }
 }
 
-function getIconNameForCategory(category: Category): typeof SvgIcon {
+function getIconNameForCategory(
+  category: Category,
+): React.ComponentType<SvgIconProps> {
   switch (category.id as CategoryType) {
     // Big Three
     case CategoryType.best_picture:
-      return StarIcon;
+      return BestPictureIcon;
     case CategoryType.director:
-      return MovieIcon;
+      return DirectingIcon;
     case CategoryType.original_screenplay:
+      return OriginalScreenplayIcon;
     case CategoryType.adapted_screenplay:
-      return ArticleIcon;
+      return AdaptedScreenplayIcon;
 
     // Acting
     case CategoryType.best_actor:
-      return FaceIcon;
+      return ActorIcon;
     case CategoryType.best_actress:
-      return FemaleFaceIcon;
+      return ActressIcon;
     case CategoryType.supporting_actor:
+      return SupportingActorIcon;
     case CategoryType.supporting_actress:
-      return GroupIcon;
+      return SupportingActressIcon;
 
     // Art
     case CategoryType.costumes:
-      return CheckroomIcon;
+      return CostumeDesignIcon;
     case CategoryType.makeup_and_hair:
-      return MakeupFaceIcon;
+      return MakeupAndHairIcon;
     case CategoryType.production_design:
-      return SatelliteIcon;
+      return ProductionDesignIcon;
     case CategoryType.visual_effects:
-      return AutoAwesomeIcon;
+      return VisualEffectsIcon;
 
     // Audio
     case CategoryType.score:
-      return MusicNoteIcon;
+      return OriginalScoreIcon;
     case CategoryType.original_song:
-      return AlbumIcon;
+      return OriginalSongIcon;
     case CategoryType.sound:
-      return EqualizerIcon;
+      return SoundIcon;
 
     // Filmkraft
     case CategoryType.cinematography:
-      return CameraIcon;
+      return CinematographyIcon;
     case CategoryType.editing:
-      return ContentCutIcon;
+      return FilmEditingIcon;
     case CategoryType.casting:
-      return DramaIcon;
+      return CastingIcon;
 
     // Best in Class
     case CategoryType.animated_feature:
-      return DrawIcon;
+      return AnimatedFeatureIcon;
     case CategoryType.foreign_film:
-      return LanguageIcon;
+      return InternationalFeatureIcon;
     case CategoryType.documentary:
-      return TravelExploreIcon;
+      return DocumentaryFeatureIcon;
 
     // Shorts
     case CategoryType.animated_short:
+      return AnimatedShortIcon;
     case CategoryType.live_action_short:
+      return LiveActionShortIcon;
     case CategoryType.documentary_short:
-      return VideoLibraryIcon;
+      return DocumentaryShortIcon;
   }
 }
