@@ -26,14 +26,17 @@ except Exception as e:
     raise
 
 try:
-    with engine.connect():
-        Base.metadata.create_all(engine)
+    Base.metadata.create_all(engine)
 except Exception as e:
     logging.error(f"Error creating engine: {e}")
     raise
 try:
     with engine.connect() as conn:
-        _ = conn.execute(sa.text("PRAGMA journal_mode=WAL"))
+        # Read the result: an unfinished PRAGMA statement keeps its lock, and on a
+        # DB not yet in WAL mode that locked out every other connection.
+        mode = conn.exec_driver_sql("PRAGMA journal_mode=WAL").scalar_one()
+    if mode != "wal":
+        logging.warning(f"Could not switch the database to WAL; mode is {mode}")
 except Exception as e:
     logging.error(f"Error setting journal mode: {e}")
 
