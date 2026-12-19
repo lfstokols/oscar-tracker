@@ -1,12 +1,19 @@
 import logging
 from contextlib import contextmanager
+from datetime import datetime
 from typing import Any
 
 import pandas as pd
 import sqlalchemy as sa
 
 from backend.data.db_connections import Session
-from backend.data.db_schema import Movie, Nomination, User, Watchnotice
+from backend.data.db_schema import (
+    Movie,
+    Nomination,
+    User,
+    WatchEvent,
+    Watchnotice,
+)
 from backend.data.utils import create_unique_movie_id, create_unique_user_id
 from backend.types.api_schemas import MovieID, UserID, api_Preferences
 from backend.types.api_validators import MovieValidator
@@ -58,6 +65,7 @@ def set_preferences(userId: UserID, preferences: api_Preferences) -> None:
 
 def delete_user(userId: UserID):
     with Session() as session:
+        _ = session.execute(sa.delete(WatchEvent).where(WatchEvent.user_id == userId))
         _ = session.execute(sa.delete(User).where(User.user_id == userId))
         session.commit()
 
@@ -88,38 +96,58 @@ def get_and_set_rss_timestamp(userId: UserID):
             session.commit()
 
 
-# Deletes existing entry if it exists
-# returns True if the entry already existed, False if it didn't
-def add_watchlist_entry(
-    year: int, userId: UserID, movieId: MovieID, status: WatchStatus
-):
+def set_watch_status(
+    year: int,
+    userId: UserID,
+    movieId: MovieID,
+    status: WatchStatus,
+    source: WatchEventSource,
+    occurred_at: datetime | None = None,
+) -> bool:
+    """Set a user's watch status for a movie and record the change in watch_events.
+
+    Does nothing if the status is already `status`, so the Letterboxd sync, which
+    re-sends every film it finds, only records real changes. `occurred_at` is
+    when it happened if known (a Letterboxd diary date); it defaults to now.
+
+    Returns True if the status changed.
+    """
+    now = datetime.now()
     with Session() as session:
+        current = session.execute(
+            sa.select(Watchnotice.status)
+            .where(Watchnotice.user_id == userId)
+            .where(Watchnotice.movie_id == movieId)
+        ).scalar()
+        old_status = current or WatchStatus.BLANK
+        if old_status == status:
+            return False
         if status == WatchStatus.BLANK:
             _ = session.execute(
                 sa.delete(Watchnotice)
-                .where(Watchnotice.year == year)
                 .where(Watchnotice.user_id == userId)
                 .where(Watchnotice.movie_id == movieId)
             )
-            session.commit()
         else:
-            # * Add new entry
-            logging.debug(
-                f"Adding watchlist entry for {userId} in {year} for {movieId} with status {status}"
-            )
-            mutation = (
+            _ = session.execute(
                 sa.insert(Watchnotice)
                 .prefix_with("OR REPLACE")
-                .values(
-                    year=year,
-                    user_id=userId,
-                    movie_id=movieId,
-                    status=status,
-                )
+                .values(year=year, user_id=userId, movie_id=movieId, status=status)
             )
-            logging.debug(f"Mutation: {mutation}")
-            _ = session.execute(mutation)
-            session.commit()
+        session.add(
+            WatchEvent(
+                user_id=userId,
+                movie_id=movieId,
+                year=year,
+                old_status=old_status,
+                new_status=status,
+                occurred_at=occurred_at or now,
+                recorded_at=now,
+                source=source.value,
+            )
+        )
+        session.commit()
+    return True
 
 
 def add_nomination(year, nomination: Nom):

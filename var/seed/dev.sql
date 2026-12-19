@@ -3,7 +3,7 @@ CREATE TABLE alembic_version (
 	version_num VARCHAR(32) NOT NULL, 
 	CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
 );
-INSERT INTO "alembic_version" VALUES('7c3ad6d60d2d');
+INSERT INTO "alembic_version" VALUES('ac8dbfd24cb1');
 CREATE TABLE "categories" (
 	category_id VARCHAR NOT NULL, 
 	short_name VARCHAR NOT NULL, 
@@ -41,7 +41,7 @@ INSERT INTO "categories" VALUES('cat_cast','Casting','Best Casting',5,0,0,'filmk
 CREATE TABLE key_dates (
 	key_date_id INTEGER NOT NULL, 
 	timestamp DATETIME NOT NULL, 
-	description VARCHAR, 
+	description VARCHAR, kind VARCHAR, 
 	PRIMARY KEY (key_date_id)
 );
 CREATE TABLE login_codes (
@@ -609,6 +609,20 @@ INSERT INTO "users" VALUES('usr_d4b90b','Frank',NULL,NULL,NULL,NULL);
 INSERT INTO "users" VALUES('usr_e2aab4','Grace',NULL,'grace@example.com',NULL,NULL);
 INSERT INTO "users" VALUES('usr_2ab061','Bob',NULL,NULL,NULL,NULL);
 INSERT INTO "users" VALUES('usr_63836e','Dave',NULL,NULL,NULL,NULL);
+CREATE TABLE watch_events (
+	watch_event_id INTEGER NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	movie_id VARCHAR NOT NULL, 
+	year INTEGER NOT NULL, 
+	old_status VARCHAR NOT NULL, 
+	new_status VARCHAR NOT NULL, 
+	occurred_at DATETIME NOT NULL, 
+	recorded_at DATETIME NOT NULL, 
+	source VARCHAR NOT NULL, 
+	PRIMARY KEY (watch_event_id), 
+	FOREIGN KEY(movie_id) REFERENCES movies (movie_id), 
+	FOREIGN KEY(user_id) REFERENCES users (user_id)
+);
 CREATE TABLE "watchlist" (
 	year INTEGER NOT NULL, 
 	user_id VARCHAR NOT NULL, 
@@ -1112,4 +1126,6 @@ CREATE INDEX idx_key_dates_timestamp ON key_dates (timestamp);
 CREATE INDEX idx_nominations_year ON nominations (year);
 CREATE INDEX idx_login_codes_email ON login_codes (email);
 CREATE UNIQUE INDEX idx_users_email ON users (email);
+CREATE INDEX idx_watch_events_user_occurred ON watch_events (user_id, occurred_at);
+CREATE INDEX idx_watch_events_year ON watch_events (year);
 COMMIT;

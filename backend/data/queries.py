@@ -26,7 +26,7 @@ from backend.types.api_schemas import (
     api_Preferences,
     countTypes,
 )
-from backend.types.my_types import Grouping, WatchStatus
+from backend.types.my_types import Grouping, KeyDateKind, WatchStatus
 
 
 def get_number_of_movies(year: int, shortsIsOne: bool = False) -> int:
@@ -414,6 +414,19 @@ def get_years() -> list[int]:
     with Session() as session:
         result = session.execute(sa.select(Nomination.year).distinct())
         return [year for (year,) in result]
+
+
+def get_key_date(year: int, kind: KeyDateKind) -> datetime | None:
+    """When the nominations or ceremony for film year `year` happen (both fall in
+    calendar year `year` + 1), or None if no key date of that kind is set."""
+    start, end = datetime(year + 1, 1, 1), datetime(year + 2, 1, 1)
+    with Session() as session:
+        return session.execute(
+            sa.select(KeyDates.timestamp)
+            .where(KeyDates.kind == kind.value)
+            .where(KeyDates.timestamp >= start, KeyDates.timestamp < end)
+            .order_by(KeyDates.timestamp)
+        ).scalar()
 
 
 def get_key_dates() -> Sequence[tuple[datetime, str]]:

@@ -199,7 +199,7 @@ async def serve_watchlist_PUT(
 ):
     status = body.status
     for movieId in body.movieIds:
-        mu.add_watchlist_entry(year, userId, movieId, status)
+        _ = mu.set_watch_status(year, userId, movieId, status, WatchEventSource.MANUAL)
     return qu.get_watchlist(year)
 
 

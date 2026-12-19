@@ -44,8 +44,8 @@ The Set and Quantity families are the same thing, so we can replace the doc's 10
 - **Seed data.** Add fake goals to `var/seed/dev.sql` when regenerating it.
 
 ## Step 1 as separate PRs
-1. **In review: #22.** Preferences to the backend (`users.preferences` JSON, a GET/PUT endpoint, the localStorage upload, and the frontend reading from the server).
-2. **Next.** Migration for watch_events and key_dates.kind. Write events in the status mutation and capture Letterboxd dates. This can ship on its own and starts collecting data.
-3. The goals table, the selector/target models, `goal_progress(user, year)` (movies and hours covered, seen and remaining, in the user's units), and CRUD at `/api/goals`.
+1. **Done: #22.** Preferences to the backend (`users.preferences` JSON, a GET/PUT endpoint, the localStorage upload, and the frontend reading from the server).
+2. **In review (PR 2).** Migration for watch_events and key_dates.kind. Write events in the status mutation and capture Letterboxd dates. This can ship on its own and starts collecting data.
+3. **Next.** The goals table, the selector/target models, `goal_progress(user, year)` (movies and hours covered, seen and remaining, in the user's units), and CRUD at `/api/goals`.
 4. Presets defined in code, plus a cost-preview endpoint (movies, hours, and per week until the ceremony).
 5. Frontend: the goal-setting page, home-screen progress cards and the derived to-do list.

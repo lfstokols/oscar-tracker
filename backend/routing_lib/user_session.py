@@ -79,8 +79,8 @@ def _start_refresh(user_id: UserID) -> None:
 
     async def run() -> None:
         try:
-            if await update_user_watchlist(user_id):
-                logging.info(f"Letterboxd refresh found watched movies for {user_id}")
+            if changed := await update_user_watchlist(user_id):
+                logging.info(f"Letterboxd refresh marked {changed} seen for {user_id}")
         except Exception:
             logging.exception(f"Letterboxd refresh failed for {user_id}")
         finally:
