@@ -36,12 +36,12 @@ async def check_letterboxd():
         )
     for user_id in users:
         try:
-            had_update = await update_user_watchlist(user_id)
+            changed = await update_user_watchlist(user_id)
         except Exception:
             logging.exception(f"Letterboxd check failed for user {user_id}")
             continue
-        if had_update:
-            logging.info(f"Updated watchlist for user {user_id}")
+        if changed:
+            logging.info(f"Marked {changed} movies seen for user {user_id}")
         else:
             logging.info(f"No new movies found for user {user_id}")
 
