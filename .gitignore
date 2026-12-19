@@ -19,3 +19,4 @@ fyi/big
 !.gitkeep
 # Claude Code worktrees
 .claude/worktrees/
+.DS_Store

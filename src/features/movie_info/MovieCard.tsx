@@ -92,23 +92,6 @@ export function GenericMovieCard({
           </Stack>
         </Stack>
       </CardContent>
-      {/* <CardActions
-        onClick={e => {
-          // Prevent card click when clicking on footer actions
-          e.stopPropagation();
-        }}
-        sx={{
-          borderTop: 1,
-          borderColor: 'divider',
-          justifyContent: 'space-between',
-          px: 1.5,
-          py: 1,
-          mt: 'auto',
-        }}>
-        <Suspense fallback={<Skeleton height={32} width={120} />}>
-          {footer}
-        </Suspense>
-      </CardActions> */}
     </Card>
   );
 }
@@ -205,17 +188,6 @@ function InfoBlock({
   mainData: React.ReactElement | React.ReactElement[];
   extras?: React.ReactElement | React.ReactElement[];
 }): React.ReactElement {
-  // const mainDataElements = Array.isArray(mainData)
-  //   ? mainData.map((el, i) =>
-  //       isValidElement(el) && el.key == null
-  //         ? cloneElement(el, {key: `main-data-${i}`})
-  //         : el,
-  //     )
-  //   : [
-  //       isValidElement(mainData) && mainData.key == null
-  //         ? cloneElement(mainData, {key: 'main-data-0'})
-  //         : mainData,
-  //     ];
   return (
     <Box sx={{flex: 1, minWidth: 0}}>
       <Typography sx={{fontWeight: 'bold', lineHeight: 1.2}} variant="body1">

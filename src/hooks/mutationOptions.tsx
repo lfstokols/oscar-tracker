@@ -23,8 +23,8 @@ export function onMutateError(
   message: string,
   notifications: NotificationsDispatch,
 ) {
-  return (response: Response) => {
-    errorToConsole(response);
+  return (error: unknown) => {
+    errorToConsole(error);
     notifications.show({
       type: 'error',
       message: message,
@@ -52,11 +52,17 @@ export function updateUserMutationFn() {
     data: Partial<z.input<typeof MyUserDataSchema>>,
   ): Promise<Response> => {
     const body = JSON.stringify(data);
-    return await fetch(`${API_BASE_URL}/users`, {
+    const response = await fetch(`${API_BASE_URL}/users`, {
       method: 'PUT',
       body,
       headers: {'Content-Type': 'application/json'},
     });
+    if (!response.ok) {
+      throw new Error(
+        `PUT /users failed (${response.status}): ${await response.text()}`,
+      );
+    }
+    return response;
   };
 }
 

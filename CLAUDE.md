@@ -188,5 +188,4 @@ Prettier check, Vite build, Ruff lint + format check, Pyright, and `alembic upgr
 ### Remaining cleanup
 - Returning pre-email-login users: `scripts/merge_user.py OLD_ID NEW_ID` moves an old
   account's watch history onto their new one (dry run unless `--apply`).
-- `requirements.txt` is legacy (Flask/gunicorn); Poetry is the source of truth everywhere.
 - Old releases are never pruned (~25 in `releases/`).

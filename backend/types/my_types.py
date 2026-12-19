@@ -23,7 +23,6 @@ GeneralDataFlavor = Literal[
     "cat",
 ]
 MovieDbID = Annotated[int, lambda x: x >= 0]
-# WatchStatus = Literal["seen", "todo", "blank"]
 
 
 class myEnum:
@@ -34,7 +33,6 @@ class myEnum:
         ]
 
 
-# Nom = NewType('Nom', TypedDict['movie': MovID, 'category': CatID, 'note': str|None])
 class Nom(TypedDict):
     movieId: MovID
     categoryId: CatID
@@ -49,18 +47,6 @@ class MovieColumns(str, Enum):
     RUNTIME = "runtime"  # This is removed before reaching frontend
     POSTER_PATH = "posterPath"
     SUBTITLE_POSITION = "subtitlePosition"
-    # @classmethod
-    # def values(cls):
-    #     return [
-    #         v for k, v in vars(cls).items() if not k.startswith("_") and not callable(v)
-    #     ]
-
-
-# This creates a Literal that can only be the literal values of MovieColumns class attributes
-# _movie_column_values = tuple(
-#     val for (key, val) in MovieColumns.__dict__.items() if not key.startswith("_")
-# )
-# MovieColumnKey = Literal[_movie_column_values]
 
 
 class DerivedMovieColumns(str, Enum):
@@ -78,12 +64,6 @@ class NomColumns(str, Enum):
     CATEGORY = "categoryId"
     NOTE = "note"
 
-    # @classmethod
-    # def values(cls):
-    #     return [
-    #         v for k, v in vars(cls).items() if not k.startswith("_") and not callable(v)
-    #     ]
-
 
 class CategoryColumns(str, Enum):
     ID = "id"
@@ -94,23 +74,11 @@ class CategoryColumns(str, Enum):
     GROUPING = "grouping"
     MAX_NOMS = "maxNoms"
 
-    # @classmethod
-    # def values(cls):
-    #     return [
-    #         v for k, v in vars(cls).items() if not k.startswith("_") and not callable(v)
-    #     ]
-
 
 class WatchlistColumns(str, Enum):
     MOVIE = "movieId"
     USER = "userId"
     STATUS = "status"
-
-    # @classmethod
-    # def values(cls):
-    #     return [
-    #         v for k, v in vars(cls).items() if not k.startswith("_") and not callable(v)
-    #     ]
 
 
 class UserColumns(str, Enum):
@@ -119,12 +87,6 @@ class UserColumns(str, Enum):
     LETTERBOXD = "letterboxd"
     EMAIL = "email"
     LAST_CHECKED = "lastLetterboxdCheck"  # This is removed before reaching frontend
-
-    # @classmethod
-    # def values(cls):
-    #     return [
-    #         v for k, v in vars(cls).items() if not k.startswith("_") and not callable(v)
-    #     ]
 
 
 class myUserDataColumns(str, Enum):
@@ -146,12 +108,6 @@ class WatchStatus(Enum):
     SEEN = "seen"
     TODO = "todo"
     BLANK = "blank"
-
-    # @classmethod
-    # def values(cls):
-    #     return [
-    #         v for k, v in vars(cls).items() if not k.startswith("_") and not callable(v)
-    #     ]
 
 
 class Grouping(str, Enum):

@@ -1,19 +1,7 @@
-import {
-  Category as ColumnsIcon,
-  // FilterAlt as RowsIcon,
-} from '@mui/icons-material';
-import {
-  Paper,
-  // Menu,
-  // MenuItem,
-  // IconButton,
-  // Button,
-  Typography,
-  // Checkbox,
-} from '@mui/material';
+import {Category as ColumnsIcon} from '@mui/icons-material';
+import {Paper, Typography} from '@mui/material';
 import * as React from 'react';
 import {useOscarAppContext} from '../../../providers/AppContext';
-// import {columnList} from '../LegacyTable';
 import {CenteredMenu, DisplayedSettingsButton} from './Common';
 import useMenuState from './useMenuState';
 
@@ -60,29 +48,6 @@ function PlaceholderMenu({
     </CenteredMenu>
   );
 }
-
-// function SelectionMenu({
-//   isOpen,
-//   onClose,
-//   hiddenColumns,
-// }: {
-//   isOpen: boolean;
-//   onClose: () => void;
-//   hiddenColumns: string[];
-// }): React.ReactElement {
-//   return (
-//     <Menu open={isOpen} onClose={onClose}>
-//       {columnList.map(column => (
-//         <MenuItem key={column}>
-//           <Checkbox
-//             checked={hiddenColumns.includes(column)}
-//             onChange={() => {}}
-//           />
-//         </MenuItem>
-//       ))}
-//     </Menu>
-//   );
-// }
 
 function DisplayedButton({
   onClick,

@@ -111,20 +111,6 @@ class NotificationFormatter(logging.Formatter):
         return full_message.split("\n")[0]
 
 
-# class SafeRotatingFileHandler(RotatingFileHandler):
-#     def rotate(self, source, dest):
-#         if os.path.exists(dest):
-#             try:
-#                 os.remove(dest)
-#             except OSError:
-#                 pass
-#         try:
-#             os.rename(source, dest)
-#         except OSError:
-#             # If rotation fails, just continue logging to current file
-#             pass
-
-
 def setup_file_handler(log_dir: Path, filename: str):
     file_handler = TimedRotatingFileHandler(
         filename=log_dir / filename,
@@ -147,15 +133,8 @@ def setup_logging(log_dir: Path):
     # * Create /logs/ directory if it doesn't exist
     log_dir.mkdir(parents=True, exist_ok=True)
 
-    # * Clear existing handlers
-    # root = logging.getLogger()
-    # root.handlers = []
-
     # * Convert to EST timezone
     def est_time(*args):
-        # utc_dt = datetime.fromtimestamp(args[1], timezone.utc)
-        # est_dt = utc_dt.astimezone(ZoneInfo("America/New_York"))
-        # return est_dt.timetuple()
         est_dt = datetime.fromtimestamp(args[1], ZoneInfo("America/New_York"))
         return est_dt.timetuple()
 

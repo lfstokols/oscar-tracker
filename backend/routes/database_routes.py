@@ -2,7 +2,6 @@ import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
 
 import backend.data.mutations as mu
 import backend.data.queries as qu
@@ -27,6 +26,7 @@ from backend.types.api_schemas import (
     api_NewWatchlistRequest,
     api_NextKeyDate,
     api_Nom,
+    api_UpdateUserRequest,
     api_User,
     api_UserStats,
     api_WatchNotice,
@@ -120,18 +120,15 @@ async def serve_users_POST(
     return {"userId": newUserId, "users": newState}
 
 
-class api_UserUpdate(BaseModel):
-    # Email isn't editable here: it's what you log in with, so changing it
-    # would need its own verification step.
-    letterboxd: str | None = None
-
-
 @router.put("/users", response_model=api_MyUserData)
 # * (PUT means update a user's info)
 async def serve_users_PUT(
-    userId: parser.ActiveUserID, body: api_UserUpdate
+    userId: parser.ActiveUserID, body: api_UpdateUserRequest
 ) -> dict[str, Primitive]:
-    mu.update_user(userId, body.model_dump(exclude_unset=True))
+    # * Only the fields actually sent are updated
+    new_data = body.model_dump(exclude_unset=True)
+    if new_data:
+        mu.update_user(userId, new_data)
     newState = await qu.get_my_user_data(userId)
     return newState
 

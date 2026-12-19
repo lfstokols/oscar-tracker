@@ -36,9 +36,6 @@ export default function UserDataField<T>({
   if (isError) {
     return <ErrorIcon />;
   }
-  // const mutation = props.mutation;
-  // const remoteValue = props.remoteValue;
-  //mutation.isPending ? props.optimisticValue : remoteValue;
   if (isEditing) {
     return (
       <EditableComponent
@@ -59,10 +56,7 @@ export default function UserDataField<T>({
         {localValue ? localValue : 'Not Set'}
       </Typography>
       <span style={{flexGrow: 1}} />
-      <ButtonIcon
-        // variant="contained"
-        onClick={() => setIsEditing(true)}
-        size="small">
+      <ButtonIcon onClick={() => setIsEditing(true)} size="small">
         <EditIcon />
       </ButtonIcon>
     </Stack>

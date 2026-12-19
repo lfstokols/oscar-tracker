@@ -2,6 +2,11 @@
 //* I just set it to a little over a year to be safe, whatever
 export const EXPIRATION_DAYS = 400;
 
+//* How long the active userId and username may disagree before we warn,
+//*   allowing time for the user list to arrive and sync them
+export const USERNAME_SYNC_LIMIT_ON_LOAD_MS = 1000;
+export const USERNAME_SYNC_LIMIT_ON_SWITCH_MS = 500;
+
 //* Default time to diplay notification toast
 export const DEFAULT_HIDE_DURATION_MS = 4000; // 4 seconds
 
@@ -14,6 +19,7 @@ export const NUM_SHORT_FILMS_PER_CATEGORY = 5;
 //* How to get tmdb posters
 export const MovieDb_POSTER_URL = 'https://image.tmdb.org/t/p/w185';
 export const MovieDb_POSTER_URL_XL = 'https://image.tmdb.org/t/p/w500';
+export const MovieDb_PROFILE_URL = 'https://image.tmdb.org/t/p/w185';
 
 //* Default preferences
 export const DEFAULT_PREFERENCES = {
@@ -40,6 +46,7 @@ export const MOVIES_URL = 'home';
 export const LEGACY_URL = 'legacy';
 export const BY_USER_URL = 'leaderboard';
 export const BY_CATEGORY_URL = 'categories';
+export const MOVIE_PAGE_URL = 'movie'; // full page: /movie/:year/:movieId
 export const API_BASE_URL = '/api';
 export const HOME_URL = MOVIES_URL; // Used when you want to return the home page, whatever that may be
 

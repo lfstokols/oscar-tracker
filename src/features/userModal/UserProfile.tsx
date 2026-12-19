@@ -1,5 +1,4 @@
 import {DeleteForever} from '@mui/icons-material';
-import ErrorIcon from '@mui/icons-material/Error';
 import {
   Box,
   Button,
@@ -37,8 +36,10 @@ import {useNotifications} from '../../providers/NotificationContext';
 import {UserListSchema} from '../../types/APIDataSchema';
 import {errorToConsole} from '../../utils/Logger';
 import TitleLine, {Divider, boxStyle, boxStyleMobile} from './Common';
+import EditableTextField from './EditableTextField';
 import UserDataField from './UserDataField';
 import LetterboxdField from './letterboxd/LetterboxdField';
+import useUpdateUserMutation from './useUpdateUserMutation';
 
 type Props = {
   closer: () => void;
@@ -54,7 +55,6 @@ export default function UserProfile({closer}: Props) {
       activeUserId: ${activeUserId}, activeUsername: ${activeUsername}`,
     );
   }
-  const myUserData = useSuspenseQuery(myUserDataOptions(activeUserId)).data;
   const notifications = useNotifications();
   const queryClient = useQueryClient();
   const deletionMutation = useMutation({
@@ -110,20 +110,8 @@ export default function UserProfile({closer}: Props) {
       </Stack>
       <Box component="menu" sx={isMobile ? boxStyleMobile : boxStyle}>
         <DefaultCatcher>
-          <UserDataField
-            editableComponent={placeholderEditableComponent}
-            editableComponentProps={{}}
-            label="Username"
-            localValue={myUserData.username}
-            remoteValue={myUserData.username}
-          />
-          <UserDataField
-            editableComponent={placeholderEditableComponent}
-            editableComponentProps={{}}
-            label="Email"
-            localValue={myUserData.email ?? 'Not Set'}
-            remoteValue={myUserData.email ?? 'Not Set'}
-          />
+          <UsernameField />
+          <EmailField />
           <LetterboxdField />
         </DefaultCatcher>
       </Box>
@@ -227,18 +215,48 @@ function Preference({
   );
 }
 
-function placeholderEditableComponent({
-  onCancel,
-  activeUserId: _activeUserId,
-}: {
-  onCancel: () => void;
-  activeUserId: UserId;
-}) {
+function UsernameField() {
+  const {activeUserId} = useOscarAppContext();
+  if (activeUserId === null)
+    throw new Error('Loading username field with no active user. How?');
+  const {data} = useSuspenseQuery(myUserDataOptions(activeUserId));
+  const mutation = useUpdateUserMutation('Failed to update username.');
   return (
-    <Stack direction="row" spacing={2}>
-      <ErrorIcon />
-      <Typography>This is a placeholder, lol</Typography>
-      <Button onClick={onCancel}>Cancel</Button>
+    <UserDataField
+      editableComponent={EditableTextField}
+      editableComponentProps={{
+        label: 'Username',
+        initialValue: data.username,
+        validate: (value: string) =>
+          value === '' ? 'Username cannot be empty' : null,
+        onSubmit: (value: string) => mutation.mutate({username: value}),
+      }}
+      label="Username"
+      localValue={
+        mutation.isPending ? mutation.variables.username : data.username
+      }
+      remoteValue={data.username}
+    />
+  );
+}
+
+// * Email is what you log in with, so it isn't editable here: changing it would
+// * need its own verification step.
+function EmailField() {
+  const {activeUserId} = useOscarAppContext();
+  if (activeUserId === null)
+    throw new Error('Loading email field with no active user. How?');
+  const {data} = useSuspenseQuery(myUserDataOptions(activeUserId));
+  return (
+    <Stack alignItems="fill" direction="row">
+      <Typography
+        sx={{width: '250px', position: 'relative', bottom: '6px'}}
+        variant="h6">
+        Email:
+      </Typography>
+      <Typography sx={{width: '200px'}} variant="body1">
+        {data.email ?? 'Not Set'}
+      </Typography>
     </Stack>
   );
 }
