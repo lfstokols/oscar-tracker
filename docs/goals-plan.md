@@ -45,7 +45,16 @@ The Set and Quantity families are the same thing, so we can replace the doc's 10
 
 ## Step 1 as separate PRs
 1. **Done: #22.** Preferences to the backend (`users.preferences` JSON, a GET/PUT endpoint, the localStorage upload, and the frontend reading from the server).
-2. **In review (PR 2).** Migration for watch_events and key_dates.kind. Write events in the status mutation and capture Letterboxd dates. This can ship on its own and starts collecting data.
-3. **Next.** The goals table, the selector/target models, `goal_progress(user, year)` (movies and hours covered, seen and remaining, in the user's units), and CRUD at `/api/goals`.
-4. Presets defined in code, plus a cost-preview endpoint (movies, hours, and per week until the ceremony).
+2. **Done: #27.** Migration for watch_events and key_dates.kind. Write events in the status mutation and capture Letterboxd dates. This can ship on its own and starts collecting data.
+3. **In review (PR 3).** The goals table, the selector/target models, `goal_progress(user, year)` (movies and hours covered, seen and remaining, in the user's units), and CRUD at `/api/goals`.
+4. **Next.** Presets defined in code, plus a cost-preview endpoint (movies, hours, and per week until the ceremony).
 5. Frontend: the goal-setting page, home-screen progress cards and the derived to-do list.
+
+## Decisions made while building PR 3
+- **Selector JSON shape.** `{"type": "all" | "categories" | "grouping" | "min_noms" | "picks", ...}` with `categories`, `grouping` or `n` as the parameter. Stored as canonical JSON text (sorted keys, sorted category ids) so the unique index compares equal selectors.
+- **Duplicates.** The unique index can't catch two `target = all` goals (SQLite treats NULL target values as distinct), so `mu.add_goal` checks for duplicates itself; the API answers 409. A dropped goal still counts as a duplicate: un-drop it instead.
+- **Picks once seen.** With option A a pick turns from `todo` into `seen`, so the watchlist forgets it was picked. A seen movie counts as a pick if `watch_events` shows a `todo -> seen` change. Picks seen before that table existed don't count.
+- **Categories target.** Only allowed with `all`, `categories` or `grouping` selectors; for `min_noms` or `picks` a category count means nothing. A category counts once every nominee in it is seen.
+- **Tier.** An enum, `main | stretch`.
+- **Progress output.** `unit`, `seen`, `available` (all the selector covers), `goal`, `remaining`, `complete`, `approximate` (missing runtimes) and `todoMovieIds` (only for `target = all`).
+- **Code.** Progress lives in `backend/data/goals.py`; writes in `mutations.py`; routes `GET/POST /api/goals`, `PATCH/DELETE /api/goals/{id}`.

@@ -193,3 +193,80 @@ export const NextKeyDateSchema = z.object({
   description: z.string().nullable(),
 });
 export type NextKeyDate = z.infer<typeof NextKeyDateSchema>;
+
+// * Goals (/api/goals), matching api_Goal on the server. No UI uses these yet.
+//* A goal = a selector (which movies count) + a target (how much of them).
+export const GoalIdSchema = z
+  .string()
+  .regex(/^gol_[0-9a-f]{6}$/)
+  .brand<'GoalId'>();
+export type GoalId = z.infer<typeof GoalIdSchema>;
+
+export const GoalSelectorSchema = z.discriminatedUnion('type', [
+  z.object({type: z.literal('all')}),
+  z.object({
+    type: z.literal('categories'),
+    categories: z.array(CategoryIdSchema).nonempty(),
+  }),
+  z.object({type: z.literal('grouping'), grouping: GroupingSchema}),
+  z.object({type: z.literal('min_noms'), n: z.number().int().min(1)}),
+  z.object({type: z.literal('picks')}),
+]);
+export type GoalSelector = z.infer<typeof GoalSelectorSchema>;
+
+export const GoalTargetSchema = z.discriminatedUnion('kind', [
+  z.object({kind: z.literal('all'), value: z.null().optional()}),
+  z.object({
+    kind: z.enum(['movies', 'hours', 'categories']),
+    value: z.number().int().positive(),
+  }),
+]);
+export type GoalTarget = z.infer<typeof GoalTargetSchema>;
+
+export const GoalTierSchema = z.enum(['main', 'stretch']);
+export type GoalTier = z.infer<typeof GoalTierSchema>;
+
+export const GoalProgressSchema = z.object({
+  unit: z.enum(['movies', 'hours', 'categories']),
+  seen: z.number(),
+  available: z.number(),
+  goal: z.number(),
+  remaining: z.number(),
+  complete: z.boolean(),
+  //* Some counted movie has no runtime, so the hours are a lower bound.
+  approximate: z.boolean(),
+  //* Unseen movies; only filled for target 'all' (the to-do list's source).
+  todoMovieIds: z.array(MovieIdSchema),
+});
+export type GoalProgress = z.infer<typeof GoalProgressSchema>;
+
+export const GoalSchema = z.object({
+  id: GoalIdSchema,
+  userId: UserIdSchema,
+  year: z.number().int(),
+  label: z.string(),
+  presetKey: z.string().nullable(),
+  selector: GoalSelectorSchema,
+  target: GoalTargetSchema,
+  tier: GoalTierSchema,
+  dropped: z.boolean(),
+  createdAt: z.string().transform(str => new Date(str)),
+  progress: GoalProgressSchema,
+});
+export type Goal = z.infer<typeof GoalSchema>;
+export const GoalListSchema = z.array(GoalSchema);
+
+//* Bodies for POST /api/goals and PATCH /api/goals/{id}.
+export type GoalCreateRequest = {
+  year: number;
+  label: string;
+  selector: GoalSelector;
+  target: GoalTarget;
+  tier?: GoalTier;
+  presetKey?: string | null;
+};
+export type GoalUpdateRequest = {
+  label?: string;
+  tier?: GoalTier;
+  dropped?: boolean;
+};

@@ -37,6 +37,7 @@ export enum Endpoints {
   byCategory = 'by_category',
   letterboxdSearch = 'forward/letterboxd/search',
   nextKeyDate = 'next_key_date',
+  goals = 'goals',
   moviedbForward = 'forward/moviedb',
   authMe = 'auth/me',
 }

@@ -7,9 +7,11 @@ Usage (from anywhere):
 The DB location comes from .env (DATABASE_PATH + SQLITE_FILE_NAME). After loading the
 seed, this runs `alembic upgrade head` so the DB matches the current schema.
 
-To update the seed after changing test data or adding a migration:
-    sqlite3 var/database/db.sqlite .dump > var/seed/dev.sql
-(or use Python's sqlite3 `iterdump()` if the sqlite3 CLI isn't installed).
+To update the seed after changing test data or adding a migration, dump it with
+Python's sqlite3 `iterdump()`, which is how the committed file was made (the sqlite3
+CLI's `.dump` quotes names differently and rewrites every line of the diff):
+    python3 -c "import sqlite3, sys; sys.stdout.writelines(line + chr(10) for line \
+        in sqlite3.connect('var/database/db.sqlite').iterdump())" > var/seed/dev.sql
 Keep personal data (real names, emails, Letterboxd handles) out of the seed.
 """
 

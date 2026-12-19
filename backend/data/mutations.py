@@ -8,6 +8,7 @@ import sqlalchemy as sa
 
 from backend.data.db_connections import Session
 from backend.data.db_schema import (
+    Goal,
     LoginCode,
     Movie,
     Nomination,
@@ -15,8 +16,19 @@ from backend.data.db_schema import (
     WatchEvent,
     Watchnotice,
 )
-from backend.data.utils import create_unique_movie_id, create_unique_user_id
-from backend.types.api_schemas import MovieID, UserID, api_Preferences
+from backend.data.goals import canonical_selector
+from backend.data.utils import (
+    create_unique_goal_id,
+    create_unique_movie_id,
+    create_unique_user_id,
+)
+from backend.types.api_schemas import (
+    MovieID,
+    UserID,
+    api_GoalCreate,
+    api_GoalUpdate,
+    api_Preferences,
+)
 from backend.types.api_validators import MovieValidator
 from backend.types.my_types import *
 
@@ -65,7 +77,8 @@ def set_preferences(userId: UserID, preferences: api_Preferences) -> None:
 
 
 def delete_user(userId: UserID):
-    """Delete a user and everything tied to them: watch status, history, login codes.
+    """Delete a user and everything tied to them: watch status, history, goals,
+    login codes.
 
     SQLite doesn't enforce foreign keys here, so nothing cascades on its own.
     """
@@ -75,6 +88,7 @@ def delete_user(userId: UserID):
         ).scalar()
         _ = session.execute(sa.delete(Watchnotice).where(Watchnotice.user_id == userId))
         _ = session.execute(sa.delete(WatchEvent).where(WatchEvent.user_id == userId))
+        _ = session.execute(sa.delete(Goal).where(Goal.user_id == userId))
         if email:
             _ = session.execute(sa.delete(LoginCode).where(LoginCode.email == email))
         _ = session.execute(sa.delete(User).where(User.user_id == userId))
@@ -211,3 +225,76 @@ def add_movie(year: int, title: str) -> MovieID:
         )
         session.commit()
     return id
+
+
+class DuplicateGoalError(Exception):
+    """The user already has a goal with this year, selector and target."""
+
+
+def add_goal(userId: UserID, goal: api_GoalCreate) -> str:
+    """Store a new goal and return its id. Check it first with
+    goals.validate_new_goal. Raises DuplicateGoalError if the user already has
+    the same goal for that year (dropped ones included: un-drop it instead)."""
+    selector = canonical_selector(goal.selector)
+    target_kind = goal.target.kind
+    with Session() as session:
+        # The unique index can't catch duplicate "all" goals (NULL target_value
+        # counts as distinct in SQLite), so check here as well.
+        existing = session.execute(
+            sa.select(Goal.goal_id)
+            .where(Goal.user_id == userId)
+            .where(Goal.year == goal.year)
+            .where(Goal.selector == selector)
+            .where(Goal.target_kind == target_kind)
+            .where(
+                Goal.target_value.is_(None)
+                if goal.target.value is None
+                else Goal.target_value == goal.target.value
+            )
+        ).first()
+        if existing:
+            raise DuplicateGoalError()
+        goal_id = create_unique_goal_id()
+        session.add(
+            Goal(
+                goal_id=goal_id,
+                user_id=userId,
+                year=goal.year,
+                label=goal.label,
+                preset_key=goal.presetKey,
+                selector=selector,
+                target_kind=target_kind,
+                target_value=goal.target.value,
+                tier=goal.tier.value,
+                created_at=datetime.now(),
+            )
+        )
+        session.commit()
+    return goal_id
+
+
+def update_goal(goalId: str, update: api_GoalUpdate) -> None:
+    """Apply the fields that were sent. dropped=True stamps dropped_at (keeping
+    the first time if already dropped); dropped=False clears it."""
+    values: dict[str, Any] = {}
+    if update.label is not None:
+        values["label"] = update.label
+    if update.tier is not None:
+        values["tier"] = update.tier.value
+    if update.dropped is False:
+        values["dropped_at"] = None
+    elif update.dropped is True:
+        values["dropped_at"] = sa.func.coalesce(Goal.dropped_at, datetime.now())
+    if not values:
+        return
+    with Session() as session:
+        _ = session.execute(
+            sa.update(Goal).where(Goal.goal_id == goalId).values(**values)
+        )
+        session.commit()
+
+
+def delete_goal(goalId: str) -> None:
+    with Session() as session:
+        _ = session.execute(sa.delete(Goal).where(Goal.goal_id == goalId))
+        session.commit()

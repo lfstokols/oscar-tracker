@@ -53,6 +53,19 @@ def create_unique_user_id() -> UserID:
     raise Exception("Unable to create unique ID. Erroring out to avoid infinite loop.")
 
 
+def create_unique_goal_id() -> str:
+    """A new gol_XXXXXX id not used by any goal."""
+    from backend.data.db_schema import Goal
+
+    with Session() as session:
+        existing_ids = set(session.execute(sa.select(Goal.goal_id)).scalars())
+    for _ in range(100):
+        id = "gol_" + f"{random.randint(0, 0xFFF_FFF):06x}"
+        if id not in existing_ids:
+            return id
+    raise Exception("Unable to create unique ID. Erroring out to avoid infinite loop.")
+
+
 _DictT = TypeVar("_DictT", bound=dict[str, Any])
 
 

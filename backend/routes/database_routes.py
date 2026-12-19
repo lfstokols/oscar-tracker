@@ -1,8 +1,9 @@
 import logging
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
+import backend.data.goals as goals
 import backend.data.mutations as mu
 import backend.data.queries as qu
 import backend.routing_lib.request_parser as parser
@@ -17,9 +18,13 @@ from backend.routing_lib.user_session import UserSession
 from backend.types.api_schemas import (
     CategoryCompletionKey,
     Primitive,
+    GoalID,
     UserID,
     api_Category,
     api_CategoryCompletions,
+    api_Goal,
+    api_GoalCreate,
+    api_GoalUpdate,
     api_Movie,
     api_MyUserData,
     api_NewUserResponse,
@@ -213,6 +218,61 @@ async def serve_by_category(
     year: parser.ActiveYear,
 ) -> dict[UserID, dict[CategoryCompletionKey, dict[countTypes, int]]]:
     return qu.get_category_completion_dict(year)
+
+
+# * Goals. Everyone's goals are visible to every logged-in user (there are no
+# * friends lists yet); only the owner can change them.
+@router.get("/goals", response_model=list[api_Goal])
+async def serve_goals_GET(
+    activeUserId: parser.ActiveUserID,
+    year: parser.ActiveYear,
+    userId: UserID | None = None,
+) -> list[api_Goal]:
+    """A user's goals for a year with their progress: the logged-in user's, or
+    `userId`'s if given."""
+    return goals.get_goals(userId or activeUserId, year)
+
+
+@router.post("/goals", response_model=api_Goal, status_code=201)
+async def serve_goals_POST(
+    userId: parser.ActiveUserID, body: api_GoalCreate
+) -> api_Goal:
+    try:
+        goals.validate_new_goal(body)
+        goal_id = mu.add_goal(userId, body)
+    except goals.GoalValidationError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except mu.DuplicateGoalError:
+        raise HTTPException(status_code=409, detail="You already have this goal")
+    goal = goals.get_goal(goal_id)
+    assert goal is not None
+    return goal
+
+
+def _require_own_goal(goalId: GoalID, userId: UserID) -> None:
+    """404 unless the goal exists and belongs to userId (someone else's goal
+    looks the same as a missing one)."""
+    if goals.goal_owner(goalId) != userId:
+        raise HTTPException(status_code=404, detail="No such goal")
+
+
+@router.patch("/goals/{goalId}", response_model=api_Goal)
+async def serve_goal_PATCH(
+    goalId: GoalID, userId: parser.ActiveUserID, body: api_GoalUpdate
+) -> api_Goal:
+    """Rename, change tier, or drop / un-drop a goal. Only the fields sent change."""
+    _require_own_goal(goalId, userId)
+    mu.update_goal(goalId, body)
+    goal = goals.get_goal(goalId)
+    assert goal is not None
+    return goal
+
+
+@router.delete("/goals/{goalId}", status_code=204)
+async def serve_goal_DELETE(goalId: GoalID, userId: parser.ActiveUserID) -> Response:
+    _require_own_goal(goalId, userId)
+    mu.delete_goal(goalId)
+    return Response(status_code=204)
 
 
 @router.post("/log-error")

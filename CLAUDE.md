@@ -130,6 +130,8 @@ Base URL: `/api`
 - `GET/PUT /api/watchlist` - Watch status tracking
 - `GET /api/by_user` - User statistics
 - `GET /api/by_category` - Category completion stats
+- `GET/POST /api/goals`, `PATCH/DELETE /api/goals/{id}` - A user's goals with computed progress
+  (`backend/data/goals.py`; plan and decisions in `docs/goals-plan.md`)
 
 ### Database
 SQLite with SQLAlchemy ORM. WAL journaling enabled for concurrency.
@@ -139,6 +141,8 @@ SQLite with SQLAlchemy ORM. WAL journaling enabled for concurrency.
   `occurred_at` = Letterboxd diary date when known). Change a status only through
   `mu.set_watch_status`, which writes both tables and skips no-op changes. History starts at
   the migration that added the table, so older statuses have no events.
+- `goals`: a selector (which movies count, canonical JSON text) + a target. Completion is
+  computed on read, never stored; only `dropped_at` records what the user chose.
 - `key_dates.kind`: `nominations` / `ceremony` / NULL (countdown only); set it in `/admin`.
   `qu.get_key_date(year, kind)` gives a film year's date (they fall in calendar year + 1).
 

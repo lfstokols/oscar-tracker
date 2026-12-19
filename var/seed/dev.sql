@@ -3,7 +3,7 @@ CREATE TABLE alembic_version (
 	version_num VARCHAR(32) NOT NULL, 
 	CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
 );
-INSERT INTO "alembic_version" VALUES('ac8dbfd24cb1');
+INSERT INTO "alembic_version" VALUES('9faa82813137');
 CREATE TABLE "categories" (
 	category_id VARCHAR NOT NULL, 
 	short_name VARCHAR NOT NULL, 
@@ -38,6 +38,26 @@ INSERT INTO "categories" VALUES('cat_shla','Live-Action Short','Best Live Action
 INSERT INTO "categories" VALUES('cat_sanm','Animated Short','Best Animated Short Film',5,1,0,'short');
 INSERT INTO "categories" VALUES('cat_sdoc','Documentary Short','Best Documentary Short Film',5,1,0,'short');
 INSERT INTO "categories" VALUES('cat_cast','Casting','Best Casting',5,0,0,'filmkraft');
+CREATE TABLE goals (
+	goal_id VARCHAR NOT NULL, 
+	user_id VARCHAR NOT NULL, 
+	year INTEGER NOT NULL, 
+	label VARCHAR NOT NULL, 
+	preset_key VARCHAR, 
+	selector VARCHAR NOT NULL, 
+	target_kind VARCHAR NOT NULL, 
+	target_value INTEGER, 
+	tier VARCHAR NOT NULL, 
+	dropped_at DATETIME, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (goal_id), 
+	FOREIGN KEY(user_id) REFERENCES users (user_id)
+);
+INSERT INTO "goals" VALUES('gol_7b6951','usr_3d2982',2024,'Best Picture',NULL,'{"categories":["cat_pict"],"type":"categories"}','all',NULL,'main',NULL,'2026-12-19 17:23:32.029113');
+INSERT INTO "goals" VALUES('gol_4ae07c','usr_3d2982',2024,'The multinoms',NULL,'{"n":2,"type":"min_noms"}','all',NULL,'stretch',NULL,'2026-12-19 17:23:32.036986');
+INSERT INTO "goals" VALUES('gol_0b7f33','usr_e2aab4',2024,'Just 20',NULL,'{"type":"all"}','movies',20,'main',NULL,'2026-12-19 17:23:32.042835');
+INSERT INTO "goals" VALUES('gol_8a05ac','usr_e2aab4',2024,'All the acting',NULL,'{"grouping":"acting","type":"grouping"}','all',NULL,'main',NULL,'2026-12-19 17:23:32.063168');
+INSERT INTO "goals" VALUES('gol_10eca5','usr_e2aab4',2024,'50 hours',NULL,'{"type":"all"}','hours',50,'stretch',NULL,'2026-12-19 17:23:32.069368');
 CREATE TABLE key_dates (
 	key_date_id INTEGER NOT NULL, 
 	timestamp DATETIME NOT NULL, 
@@ -1128,4 +1148,5 @@ CREATE INDEX idx_login_codes_email ON login_codes (email);
 CREATE UNIQUE INDEX idx_users_email ON users (email);
 CREATE INDEX idx_watch_events_user_occurred ON watch_events (user_id, occurred_at);
 CREATE INDEX idx_watch_events_year ON watch_events (year);
+CREATE UNIQUE INDEX idx_goals_unique ON goals (user_id, year, selector, target_kind, target_value);
 COMMIT;
