@@ -9,7 +9,7 @@ Usage:
     poetry run python scripts/migration_head.py          # check (CI runs this)
     poetry run python scripts/migration_head.py --write  # update alembic/HEAD
 
-`alembic revision` runs --write for you (post_write_hooks in alembic.ini).
+`alembic revision` runs --write for you (the pin_head hook in alembic/env.py).
 
 To resolve the conflict after another migration was merged: point your
 migration's down_revision (and its "Revises:" line) at the revision now in
@@ -35,8 +35,6 @@ def main() -> int:
     _ = parser.add_argument(
         "--write", action="store_true", help="update alembic/HEAD to match"
     )
-    # alembic's exec hook passes the new revision's filename; it isn't needed.
-    _ = parser.add_argument("revision_file", nargs="?", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     os.chdir(REPO_ROOT)  # script_location in alembic.ini is relative
